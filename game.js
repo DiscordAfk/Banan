@@ -155,6 +155,7 @@ const dioramaFirstCube = document.querySelector('#diorama-first-cube');
 const dioramaTitle = document.querySelector('#diorama-screen-title');
 const dioramaNote = document.querySelector('#diorama-screen-note');
 const nightClockCard = document.querySelector('#night-clock-card');
+const lessonClock = document.querySelector('#lesson-clock');
 const nightTimeBadge = document.querySelector('#night-time-badge');
 const nightPhoneNote = document.querySelector('#night-phone-note');
 const churchTelegramExamples = document.querySelector('#church-telegram-examples');
@@ -181,8 +182,8 @@ const endingContinue = document.querySelector('#ending-continue');
 const storyNightBranch = document.querySelector('#story-night-branch');
 
 const sceneTimers = [];
-let voiceSequence;
-let voiceSequenceFrame;
+let soundSequence;
+let soundSequenceFrame;
 const nightJoinTimes = [180, 860, 1540, 2220];
 const nightLeaveTimes = [180, 880, 1580, 2280, 2980];
 const nightPhoneMessages = {
@@ -1249,8 +1250,8 @@ function clearSceneTimers() {
   for (const timer of sceneTimers) clearTimeout(timer);
   sceneTimers.length = 0;
   scenePicture.classList.remove('is-ripple-collapse');
-  cancelAnimationFrame(voiceSequenceFrame);
-  voiceSequence = undefined;
+  cancelAnimationFrame(soundSequenceFrame);
+  soundSequence = undefined;
   continueButton.disabled = false;
 }
 
@@ -1260,23 +1261,23 @@ function runSceneSequence(times, step) {
   sceneTimers.push(setTimeout(() => { continueButton.disabled = false; }, times.at(-1) + 850));
 }
 
-function syncVoiceSequence(playback) {
-  const sequence = voiceSequence;
+function syncSoundSequence(playback) {
+  const sequence = soundSequence;
   const lastCue = sequence.times.at(-1);
   let index = 0;
   let fallbackStart;
   playback.catch(() => { fallbackStart = performance.now(); });
   const update = (now) => {
-    if (voiceSequence !== sequence) return;
+    if (soundSequence !== sequence) return;
     const elapsed = fallbackStart === undefined ? sceneAudio.currentTime * 1000 : now - fallbackStart;
     while (index < sequence.times.length && elapsed >= sequence.times[index]) sequence.step(index++);
     if (elapsed >= lastCue + 850 || (sceneAudio.ended && index === sequence.times.length)) {
       continueButton.disabled = false;
     } else {
-      voiceSequenceFrame = requestAnimationFrame(update);
+      soundSequenceFrame = requestAnimationFrame(update);
     }
   };
-  voiceSequenceFrame = requestAnimationFrame(update);
+  soundSequenceFrame = requestAnimationFrame(update);
 }
 
 function renderNightVoice(mode, roster = nightRoster) {
@@ -1307,7 +1308,7 @@ function renderNightVoice(mode, roster = nightRoster) {
   const joining = mode === 'joining';
   if (joining || mode === 'leaving') {
     continueButton.disabled = true;
-    voiceSequence = {
+    soundSequence = {
       times: joining ? nightJoinTimes : nightLeaveTimes,
       step: (index) => {
         tiles[joining ? index + 2 : tiles.length - 1 - index].hidden = !joining;
@@ -1571,7 +1572,7 @@ function renderLunch(scene, progress) {
   scenePicture.classList.toggle('is-lunch-table', Boolean(scene.cafeteria && scene.cafeteria !== 'hall'));
   scenePicture.classList.toggle('is-lunch-blackout', Boolean(scene.blackout));
   scenePicture.classList.toggle('is-lunch-reveal', Boolean(scene.lunchReveal));
-  sceneArt.hidden = Boolean(scene.blackout);
+  sceneArt.hidden = Boolean(scene.blackout || scene.lessonClock);
   if (scene.lunchScore) {
     const names = [...lunchRegulars, ...lunchInvitees(progress)].map((id) => characters[id].name);
     lunchCount.textContent = names.length + '/' + minimumPokerPlayers;
@@ -1779,6 +1780,8 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   ozonNametags.hidden = scene.prop !== 'ozon-nametags';
   phoneProjection.hidden = scene.prop !== 'phone';
 
+  lessonClock.hidden = !scene.lessonClock;
+  lessonClock.classList.remove('is-ticking');
   if (scene.art) {
     sceneArt.src = artPath(scene.art);
     sceneArt.alt = scene.alt ?? '';
@@ -1820,8 +1823,23 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   if (sound) {
     if (sceneAudio.getAttribute('src') !== sound) sceneAudio.src = sound;
     sceneAudio.currentTime = 0;
+    if (scene.lessonClock) {
+      continueButton.disabled = true;
+      soundSequence = {
+        times: [500, scene.lessonClock.cheerAt],
+        step: (index) => {
+          if (index === 0) {
+            lessonClock.classList.add('is-ticking');
+            return;
+          }
+          lessonClock.hidden = true;
+          sceneArt.hidden = false;
+          sceneLine.textContent = scene.lessonClock.cheerLine;
+        },
+      };
+    }
     const playback = sceneAudio.play();
-    if (voiceSequence) syncVoiceSequence(playback);
+    if (soundSequence) syncSoundSequence(playback);
     else playback.catch(() => {
       if (activeScene === scene && scene.waitForSound && !story.hidden) continueButton.disabled = false;
     });
