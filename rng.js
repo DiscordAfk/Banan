@@ -47,6 +47,18 @@ function readState() {
 }
 
 let state = readState();
+let adminMode = false;
+let modeRevision = 0;
+
+function canAfford(wallet, cost) {
+  return adminMode || wallet.coins >= cost;
+}
+
+function spend(wallet, cost) {
+  if (!canAfford(wallet, cost)) return false;
+  if (!adminMode) wallet.coins -= cost;
+  return true;
+}
 
 function persist(next, collectionChanged) {
   const { wallet, collection } = next;
@@ -65,7 +77,14 @@ function persist(next, collectionChanged) {
 }
 
 async function changeState(change) {
+  if (adminMode) {
+    const result = change(state);
+    renderCurrent();
+    return result;
+  }
+
   const apply = () => {
+    if (adminMode) return null;
     const next = readState();
     const previousCollection = JSON.stringify(next.collection);
     const needsRecovery = Boolean(readStorage(balanceKey)?.pendingCollection);
@@ -131,7 +150,7 @@ for (const button of document.querySelectorAll('[data-screen]')) {
 byId('back').addEventListener('click', () => { location.hash = 'map'; });
 window.addEventListener('hashchange', openScreen);
 window.addEventListener('storage', (event) => {
-  if (event.key === balanceKey || event.key === collectionKey || event.key === null) {
+  if (!adminMode && (event.key === balanceKey || event.key === collectionKey || event.key === null)) {
     state = readState();
     renderCurrent();
   }
@@ -169,8 +188,8 @@ function renderMachine() {
 
 function renderGachaButtons() {
   const pool = machinePool(MACHINES[machineIndex]);
-  byId('open-one').disabled = buying || !pool.length || state.wallet.coins < 100;
-  byId('open-ten').disabled = buying || !pool.length || state.wallet.coins < 900;
+  byId('open-one').disabled = buying || !pool.length || !canAfford(state.wallet, 100);
+  byId('open-ten').disabled = buying || !pool.length || !canAfford(state.wallet, 900);
   byId('prev-machine').disabled = byId('next-machine').disabled = buying || MACHINES.length < 2;
 }
 
@@ -222,12 +241,12 @@ function grantMilestones(next) {
 async function buyCapsules(count, cost, trigger) {
   const pool = machinePool(MACHINES[machineIndex]);
   if (buying || !pool.length) return;
+  const revision = modeRevision;
   buying = true;
   renderGachaButtons();
   try {
     const result = await changeState((next) => {
-      if (next.wallet.coins < cost) return null;
-      next.wallet.coins -= cost;
+      if (!spend(next.wallet, cost)) return null;
       const pulls = Array.from({ length: count }, () => {
         const card = drawCard(pool);
         const duplicate = collectCard(next.collection, card.id);
@@ -257,7 +276,7 @@ async function buyCapsules(count, cost, trigger) {
     }
     buying = false;
     renderGachaButtons();
-    if (screen === 'gacha') {
+    if (screen === 'gacha' && revision === modeRevision) {
       const discoveries = pulls.filter((pull) => !pull.duplicate).map((pull) => pull.card);
       if (discoveries.length) showCards(discoveries, trigger, true);
       else if (!trigger.disabled) trigger.focus();
@@ -334,9 +353,10 @@ byId('card-search').addEventListener('input', renderAlbums);
 byId('rarity-filter').addEventListener('change', renderAlbums);
 
 function albumCard(card, owned) {
-  const tile = el(owned ? 'button' : 'div', undefined, 'album-card');
+  const visible = owned || adminMode;
+  const tile = el(visible ? 'button' : 'div', undefined, 'album-card');
   tile.style.setProperty('--rarity', RARITIES[card.rarity].color);
-  if (owned) {
+  if (visible) {
     tile.type = 'button';
     const image = el('img');
     image.src = card.image;
@@ -351,6 +371,7 @@ function albumCard(card, owned) {
   tile.append(el('strong', card.title), el('small', RARITIES[card.rarity].name));
   const copies = state.collection.copies[card.id];
   if (copies) tile.append(el('span', `Получено ${coins(copies.received)} · в наличии ${coins(copies.available)}`, 'copy-count'));
+  else if (adminMode) tile.append(el('span', 'Предпросмотр', 'copy-count'));
   return tile;
 }
 
@@ -462,11 +483,11 @@ const upgradeCost = (level) => 150 + 75 * level;
 let upgrading = false;
 
 function renderUpgrade() {
-  const { level, coins: amount } = state.wallet;
+  const { level } = state.wallet;
   byId('upgrade-level').textContent = `${multiplier(level)} · уровень ${level} из 10`;
   byId('upgrade-progress').value = level;
   const button = byId('buy-upgrade');
-  button.disabled = upgrading || level >= 10 || amount < upgradeCost(level);
+  button.disabled = upgrading || level >= 10 || !canAfford(state.wallet, upgradeCost(level));
   button.textContent = level >= 10
     ? 'Максимальный уровень'
     : `До ${multiplier(level + 1)} · ${coins(upgradeCost(level))} монет`;
@@ -479,8 +500,7 @@ byId('buy-upgrade').addEventListener('click', async () => {
   try {
     const level = await changeState((next) => {
       const cost = upgradeCost(next.wallet.level);
-      if (next.wallet.level >= 10 || next.wallet.coins < cost) return null;
-      next.wallet.coins -= cost;
+      if (next.wallet.level >= 10 || !spend(next.wallet, cost)) return null;
       next.wallet.level += 1;
       return next.wallet.level;
     });
@@ -557,9 +577,11 @@ byId('deal').addEventListener('click', async () => {
   }
   const finalHand = hand.map((card, index) => held.has(index) ? card : deck.pop());
   const [name, payout] = evaluatePoker(finalHand);
+  const revision = modeRevision;
   pokerPhase = 'paying';
   renderHand();
   const amount = await changeState((next) => award(next, payout));
+  if (revision !== modeRevision) return;
   if (amount === null) {
     // Restore the unused replacements so a failed save can be retried.
     for (let i = hand.length - 1; i >= 0; i--) {
@@ -597,6 +619,7 @@ function renderWheel() {
 
 byId('spin').addEventListener('click', async () => {
   if (spinning) return;
+  const revision = modeRevision;
   spinning = true;
   renderWheel();
   const index = Math.floor(Math.random() * wheelPrizes.length);
@@ -612,24 +635,89 @@ byId('spin').addEventListener('click', async () => {
     wheelRotation += 360 * 4 + (target - wheelRotation % 360 + 360) % 360;
     wheel.style.transform = `rotate(${wheelRotation}deg)`;
     await new Promise((resolve) => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2100));
-    byId('wheel-status').textContent = `Вы выиграли ${coins(amount)} монет!`;
+    if (revision === modeRevision) byId('wheel-status').textContent = `Вы выиграли ${coins(amount)} монет!`;
   }
   spinning = false;
   renderWheel();
 });
 
 function renderCurrent() {
-  byId('balance').textContent = coins(state.wallet.coins);
+  byId('balance').textContent = adminMode ? '∞' : coins(state.wallet.coins);
   if (screen === 'albums') renderAlbums();
   if (screen === 'fuse') renderFuse();
   if (screen === 'upgrades') renderUpgrade();
   if (screen === 'gacha') {
     renderGachaButtons();
-    byId('open-one').title = state.wallet.coins < 100 ? 'Нужно 100 монет' : '';
-    byId('open-ten').title = state.wallet.coins < 900 ? 'Нужно 900 монет' : '';
+    byId('open-one').title = !canAfford(state.wallet, 100) ? 'Нужно 100 монет' : '';
+    byId('open-ten').title = !canAfford(state.wallet, 900) ? 'Нужно 900 монет' : '';
   }
   if (screen === 'wheel') renderWheel();
 }
+
+const settings = byId('rng-settings');
+const adminForm = byId('rng-admin-form');
+const adminCode = byId('rng-admin-code');
+const adminCodeStatus = byId('rng-admin-code-status');
+const adminSubmit = adminForm.querySelector('button');
+const adminExit = byId('rng-admin-exit');
+
+function setAdminMode(enabled) {
+  adminMode = enabled;
+  modeRevision += 1;
+  state = readState();
+  deck = [];
+  hand = [];
+  held.clear();
+  pokerPhase = 'new';
+  renderHand();
+  byId('pulls').hidden = true;
+  for (const id of ['gacha', 'poker', 'wheel', 'fuse', 'upgrade']) byId(id + '-status').textContent = '';
+  byId('storage-message').hidden = true;
+  byId('rng-admin-status').hidden = !enabled;
+  byId('rng-admin-actions').hidden = !enabled;
+  adminForm.hidden = enabled;
+  renderCurrent();
+}
+
+byId('rng-settings-button').addEventListener('click', () => settings.showModal());
+byId('rng-settings-close').addEventListener('click', () => settings.close());
+settings.addEventListener('close', () => {
+  adminForm.reset();
+  adminCode.removeAttribute('aria-invalid');
+  adminCodeStatus.textContent = '';
+});
+adminCode.addEventListener('input', () => {
+  adminCode.removeAttribute('aria-invalid');
+  adminCodeStatus.textContent = '';
+});
+adminForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (adminSubmit.disabled) return;
+  adminSubmit.disabled = true;
+  adminCode.readOnly = true;
+  try {
+    const valid = await matchesDeveloperCode(adminCode.value);
+    if (!settings.open) return;
+    if (!valid) {
+      adminCode.setAttribute('aria-invalid', 'true');
+      adminCodeStatus.textContent = 'Неверный код администратора.';
+      adminCode.focus();
+      return;
+    }
+    adminForm.reset();
+    setAdminMode(true);
+    adminExit.focus();
+  } catch {
+    adminCodeStatus.textContent = 'Проверка кода недоступна. Открой сайт через HTTPS или localhost.';
+  } finally {
+    adminSubmit.disabled = false;
+    adminCode.readOnly = false;
+  }
+});
+adminExit.addEventListener('click', () => {
+  setAdminMode(false);
+  adminCode.focus();
+});
 
 renderMachine();
 renderHand();

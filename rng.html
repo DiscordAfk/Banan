@@ -6,16 +6,19 @@
   <meta name="theme-color" content="#0c0b16">
   <title>RNG · Minigames</title>
   <link rel="stylesheet" href="style.css?v=math-lesson">
-  <link rel="stylesheet" href="rng.css">
-  <script type="module" src="rng.js"></script>
+  <link rel="stylesheet" href="rng.css?v=admin">
+  <script src="access-code.js" defer></script>
+  <script type="module" src="rng.js?v=admin"></script>
 </head>
 <body class="rng">
   <main class="rng-shell">
     <nav class="rng-nav" aria-label="Навигация RNG">
       <a class="nav-link" href="./#games-panel">К играм</a>
       <button class="nav-link rng-back" type="button" id="back" hidden>На карту</button>
+      <button class="nav-link rng-back" id="rng-settings-button" type="button" aria-haspopup="dialog">Настройки</button>
       <span class="rng-balance"><span class="coin" aria-hidden="true">●</span> <span id="balance" aria-label="Баланс"></span> монет</span>
     </nav>
+    <p id="rng-admin-status" class="rng-status" role="status" hidden>Режим администратора · игровые действия не сохраняются</p>
     <p id="storage-message" class="rng-status" role="status" hidden></p>
 
     <section id="map" class="rng-screen" aria-labelledby="map-title">
@@ -126,6 +129,26 @@
       </div>
     </section>
   </main>
+
+  <dialog class="settings-dialog" id="rng-settings" aria-labelledby="rng-settings-title">
+    <div class="settings-header">
+      <h2 id="rng-settings-title">Настройки RNG</h2>
+      <button class="choice" id="rng-settings-close" type="button">Закрыть</button>
+    </div>
+    <details class="developer-tools" id="rng-developer-tools">
+      <summary>Инструменты разработчика</summary>
+      <form class="developer-form" id="rng-admin-form">
+        <label for="rng-admin-code">Код администратора</label>
+        <input id="rng-admin-code" type="password" name="code" minlength="64" maxlength="64" pattern="[A-Fa-f0-9]{64}" title="Код из 64 шестнадцатеричных символов" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="rng-admin-code-status" required>
+        <button class="pixel-button" type="submit">Войти</button>
+        <p id="rng-admin-code-status" class="code-status" role="status"></p>
+      </form>
+      <div id="rng-admin-actions" hidden>
+        <p>Все карточки доступны для просмотра. Монеты бесконечные.</p>
+        <button class="choice" id="rng-admin-exit" type="button">Выйти из режима</button>
+      </div>
+    </details>
+  </dialog>
 
   <dialog class="rng-dialog" id="reveal" aria-labelledby="reveal-title">
     <button class="rng-button close-reveal" id="close-reveal" type="button" aria-label="Закрыть">×</button>

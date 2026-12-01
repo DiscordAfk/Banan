@@ -207,7 +207,6 @@ const lectureFrames = [
 
 const gameStoragePrefix = 'minigames.seryozha.';
 const gameAccessHash = '0184f0b4a19a10ce2677bb58b7ad872e316b1a2eccc99736284ea0b4ab529382';
-const developerCodeHash = '4bcfec3e4eb774ccde4285b4ffbc126cf072f01c9dd64f0ca3e24de83816f868';
 const gameAccessKey = `${gameStoragePrefix}access.${gameAccessHash}`;
 const endingsStorageKey = `${gameStoragePrefix}endings`;
 const decisionStorageKey = `${gameStoragePrefix}last-decision`;
@@ -350,12 +349,6 @@ function hasDlcAccess(character) {
   } catch {
     return false;
   }
-}
-
-async function matchesAccessCode(code, hash) {
-  const bytes = new TextEncoder().encode(code.trim().toUpperCase());
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('') === hash;
 }
 
 gameAccessInput.addEventListener('input', () => {
@@ -2188,7 +2181,7 @@ developerAccessForm.addEventListener('submit', async (event) => {
   submit.disabled = true;
   developerCode.readOnly = true;
   try {
-    if (!/^[A-Fa-f0-9]{64}$/.test(developerCode.value) || !await matchesAccessCode(developerCode.value, developerCodeHash)) {
+    if (!await matchesDeveloperCode(developerCode.value)) {
       developerCode.setAttribute('aria-invalid', 'true');
       developerCodeStatus.textContent = 'Неверный код администратора.';
       developerCode.focus();

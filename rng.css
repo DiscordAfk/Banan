@@ -308,3 +308,6 @@ button.playing-card[aria-pressed="true"] { border-color: #8affca; background: #b
 @media (prefers-reduced-motion: reduce) {
   .rng *, .rng *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+#rng-admin-actions { display: grid; justify-items: start; gap: .75rem; margin-top: .75rem; }
+#rng-admin-status { margin-bottom: .6rem; }
