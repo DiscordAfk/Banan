@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0b16">
+  <title>RNG · Minigames</title>
+  <link rel="stylesheet" href="style.css?v=math-lesson">
+  <link rel="stylesheet" href="rng.css">
+  <script type="module" src="rng.js"></script>
+</head>
+<body class="rng">
+  <main class="rng-shell">
+    <nav class="rng-nav" aria-label="Навигация RNG">
+      <a class="nav-link" href="./#games-panel">К играм</a>
+      <button class="nav-link rng-back" type="button" id="back" hidden>На карту</button>
+      <span class="rng-balance"><span class="coin" aria-hidden="true">●</span> <span id="balance" aria-label="Баланс"></span> монет</span>
+    </nav>
+    <p id="storage-message" class="rng-status" role="status" hidden></p>
+
+    <section id="map" class="rng-screen" aria-labelledby="map-title">
+      <header class="rng-heading">
+        <h1 id="map-title" tabindex="-1">RNG</h1>
+        <p>Парк мини-игр и коллекций</p>
+      </header>
+      <div class="rng-map">
+        <button class="map-stop spot-albums" data-screen="albums" type="button">
+          <span class="scene" aria-hidden="true" data-art="albums"></span><span class="stop-label">Каталог</span>
+        </button>
+        <button class="map-stop spot-gacha" data-screen="gacha" type="button">
+          <span class="scene" aria-hidden="true" data-art="gacha"></span><span class="stop-label">Гача</span>
+        </button>
+        <button class="map-stop spot-upgrades" data-screen="upgrades" type="button">
+          <span class="scene" aria-hidden="true" data-art="upgrades"></span><span class="stop-label">Улучшения</span>
+        </button>
+        <button class="map-stop spot-poker" data-screen="poker" type="button">
+          <span class="scene" aria-hidden="true" data-art="poker"></span><span class="stop-label">Покер</span>
+        </button>
+        <button class="map-stop spot-fuse" data-screen="fuse" type="button">
+          <span class="scene" aria-hidden="true" data-art="fuse"></span><span class="stop-label">Fuse</span>
+        </button>
+        <button class="map-stop spot-wheel" data-screen="wheel" type="button">
+          <span class="scene" aria-hidden="true" data-art="wheel"></span><span class="stop-label">Колесо удачи</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="gacha" class="rng-screen" aria-labelledby="gacha-title" hidden>
+      <header class="rng-heading"><h1 id="gacha-title" tabindex="-1">Гача</h1></header>
+      <div class="gacha-layout">
+        <div class="rng-panel machine" id="machine">
+          <div class="machine-switch">
+            <button type="button" class="rng-button" id="prev-machine" aria-label="Предыдущий автомат">‹</button>
+            <h2 id="machine-title" aria-live="polite"></h2>
+            <button type="button" class="rng-button" id="next-machine" aria-label="Следующий автомат">›</button>
+          </div>
+          <div class="scene machine-art" aria-hidden="true" data-art="gacha"></div>
+          <div class="rng-actions">
+            <button type="button" class="pixel-button" id="open-one">1 капсула · 100 монет</button>
+            <button type="button" class="pixel-button" id="open-ten">10 капсул · 900 монет</button>
+          </div>
+          <p id="gacha-status" class="rng-status" role="status"></p>
+        </div>
+        <aside class="rng-panel rates">
+          <h2>Шансы автомата</h2>
+          <div id="rates"></div>
+        </aside>
+      </div>
+      <div class="rng-panel pulls" id="pulls" hidden>
+        <h2>Последнее открытие</h2>
+        <ul id="pull-list"></ul>
+      </div>
+    </section>
+
+    <section id="albums" class="rng-screen" aria-labelledby="albums-title" hidden>
+      <header class="rng-heading"><h1 id="albums-title" tabindex="-1">Каталог</h1><p id="collection-total"></p></header>
+      <div class="rng-panel rng-filters">
+        <label>Имя или название <input id="card-search" type="search" placeholder="Например, Кирилл"></label>
+        <label>Редкость <select id="rarity-filter"><option value="">Все редкости</option></select></label>
+      </div>
+      <p class="rng-status" id="empty-search" role="status" hidden>Карточки по этому запросу не найдены.</p>
+      <div id="album-list"></div>
+    </section>
+
+    <section id="upgrades" class="rng-screen" aria-labelledby="upgrades-title" hidden>
+      <header class="rng-heading"><h1 id="upgrades-title" tabindex="-1">Улучшения</h1></header>
+      <div class="rng-panel activity">
+        <div class="scene activity-art" aria-hidden="true" data-art="upgrades"></div>
+        <h2>Множитель монет</h2>
+        <p id="upgrade-level"></p>
+        <progress id="upgrade-progress" max="10" aria-label="Уровень множителя"></progress>
+        <p>Действует на выигрыши, бонусы за дубликаты и награды альбомов.</p>
+        <button class="pixel-button" type="button" id="buy-upgrade"></button>
+        <p id="upgrade-status" class="rng-status" role="status"></p>
+      </div>
+    </section>
+
+    <section id="fuse" class="rng-screen" aria-labelledby="fuse-title" hidden>
+      <header class="rng-heading"><h1 id="fuse-title" tabindex="-1">Fuse</h1><p>Мастерская слияния</p></header>
+      <div class="rng-panel activity">
+        <div class="scene activity-art" aria-hidden="true" data-art="fuse"></div>
+        <p>Объединяйте запасные копии, чтобы открыть эксклюзивные карточки. По одному экземпляру каждой исходной карточки останется в коллекции.</p>
+        <div id="fuse-recipes" class="fuse-recipes"></div>
+        <p id="fuse-status" class="rng-status" role="status"></p>
+      </div>
+    </section>
+
+    <section id="poker" class="rng-screen" aria-labelledby="poker-title" hidden>
+      <header class="rng-heading"><h1 id="poker-title" tabindex="-1">Покер</h1><p>Пятикарточный покер с одним обменом</p></header>
+      <div class="rng-panel activity poker-panel">
+        <p>Получите пять карт, отметьте те, которые хотите оставить, и замените остальные. Вход бесплатный.</p>
+        <div class="poker-hand" id="poker-hand" aria-label="Карты на столе"></div>
+        <button class="pixel-button" type="button" id="deal">Раздать карты</button>
+        <p id="poker-status" class="rng-status" role="status"></p>
+        <details><summary>Таблица выигрышей</summary><dl id="poker-rates"></dl></details>
+      </div>
+    </section>
+
+    <section id="wheel" class="rng-screen" aria-labelledby="wheel-title" hidden>
+      <header class="rng-heading"><h1 id="wheel-title" tabindex="-1">Колесо удачи</h1></header>
+      <div class="rng-panel activity">
+        <p>Бесплатное вращение раз в минуту. Все сектора равновероятны.</p>
+        <div class="wheel-frame" aria-hidden="true"><div class="fortune-wheel" id="fortune-wheel"></div></div>
+        <button class="pixel-button" type="button" id="spin">Крутить колесо</button>
+        <p id="wheel-status" class="rng-status" role="status"></p>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="rng-dialog" id="reveal" aria-labelledby="reveal-title">
+    <button class="rng-button close-reveal" id="close-reveal" type="button" aria-label="Закрыть">×</button>
+    <p id="reveal-caption"></p>
+    <h2 id="reveal-title"></h2>
+    <img id="reveal-image" alt="">
+    <p id="reveal-rarity"></p>
+    <button class="pixel-button" id="next-reveal" type="button">Готово</button>
+  </dialog>
+
+  <template id="art-albums"><i class="plinth"></i><i class="shelf"></i><i class="books"></i><i class="open-book">✧</i></template>
+  <template id="art-gacha"><i class="plinth"></i><i class="cabinet"></i><i class="marquee">✦ ✧ ✦</i><i class="glass"></i><i class="capsules"></i><i class="chute"></i><i class="dispensed"></i></template>
+  <template id="art-upgrades"><i class="plinth"></i><i class="workbench"></i><i class="bolt">✦</i><i class="toolbox"></i></template>
+  <template id="art-poker"><i class="plinth"></i><i class="table-legs"></i><i class="felt"></i><i class="table-cards">♠ ♥</i><i class="table-chips"></i></template>
+  <template id="art-fuse"><i class="plinth"></i><i class="fuse-base"></i><i class="fuse-pipes"></i><i class="fuse-ring">✧</i></template>
+  <template id="art-wheel"><i class="plinth"></i><i class="wheel-stand"></i><i class="wheel-disc"></i><i class="wheel-pointer"></i></template>
+</body>
+</html>
