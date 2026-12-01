@@ -1,4 +1,6 @@
-import { ALBUMS, MACHINES, MILESTONES, RARITIES, REWARDS } from './rng-data.js';
+import {
+  ALBUMS, MACHINES, MILESTONES, RARITIES, REWARDS, WHEEL_CARD_CHANCES, WHEEL_PRIZES,
+} from './rng-data.js?v=workshop';
 
 const byId = (id) => document.getElementById(id);
 const format = new Intl.NumberFormat('ru-RU');
@@ -8,7 +10,6 @@ const balanceKey = 'rng.balance';
 const collectionKey = 'rng.collection';
 const rarityOrder = Object.keys(RARITIES);
 const screens = ['map', 'poker', 'wheel', 'albums', 'upgrades', 'gacha', 'fuse'];
-const wheelPrizes = [30, 60, 40, 100, 50, 150, 40, 250];
 const wheelDelay = 60_000;
 const pokerPrizes = [
   ['Без комбинации', 20], ['Пара', 35], ['Две пары', 55], ['Тройка', 80],
@@ -24,10 +25,12 @@ function readStorage(key) {
   }
 }
 
+const nonnegative = (value, fallback = 0) => Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+const unique = (values) => [...new Set(Array.isArray(values) ? values.filter((v) => typeof v === 'string') : [])];
+
 function readState() {
   const wallet = readStorage(balanceKey);
   const album = wallet?.pendingCollection ?? readStorage(collectionKey);
-  const unique = (values) => [...new Set(Array.isArray(values) ? values.filter((v) => typeof v === 'string') : [])];
   const owned = unique(album?.owned);
   const copies = Object.fromEntries(owned.map((id) => {
     const saved = album?.copies?.[id];
@@ -38,11 +41,17 @@ function readState() {
   }));
   return {
     wallet: {
-      coins: Number.isSafeInteger(wallet?.coins) && wallet.coins >= 0 ? wallet.coins : 1000,
+      coins: nonnegative(wallet?.coins, 1000),
+      freeCapsules: nonnegative(wallet?.freeCapsules),
+      wheelTickets: nonnegative(wallet?.wheelTickets),
+      crystals: nonnegative(wallet?.crystals),
+      storyClaimed: unique(wallet?.storyClaimed),
+      upgradeVouchers: Array.isArray(wallet?.upgradeVouchers)
+        ? wallet.upgradeVouchers.filter((level) => Number.isInteger(level) && level > 0 && level <= 10) : [],
       level: Number.isInteger(wallet?.level) && wallet.level >= 0 && wallet.level <= 10 ? wallet.level : 0,
       lastSpin: Number.isFinite(wallet?.lastSpin) ? wallet.lastSpin : 0,
     },
-    collection: { owned, claimed: unique(album?.claimed), copies },
+    collection: { owned, claimed: unique(album?.claimed), hints: unique(album?.hints), copies },
   };
 }
 
@@ -83,8 +92,9 @@ async function changeState(change) {
     return result;
   }
 
+  const revision = modeRevision;
   const apply = () => {
-    if (adminMode) return null;
+    if (revision !== modeRevision) return null;
     const next = readState();
     const previousCollection = JSON.stringify(next.collection);
     const needsRecovery = Boolean(readStorage(balanceKey)?.pendingCollection);
@@ -114,6 +124,40 @@ function award(next, base) {
   return amount;
 }
 
+const audioKey = 'rng.volume';
+const sounds = new Map();
+let volume = Math.min(100, nonnegative(readStorage(audioKey), 65));
+const volumeSlider = byId('rng-volume');
+const volumeValue = byId('rng-volume-value');
+
+function updateVolume() {
+  volumeSlider.value = volume;
+  volumeValue.value = volume + '%';
+  for (const clip of sounds.values()) clip.volume = volume / 100;
+}
+
+volumeSlider.addEventListener('input', () => {
+  volume = Number(volumeSlider.value);
+  updateVolume();
+  try { localStorage.setItem(audioKey, String(volume)); } catch {}
+});
+updateVolume();
+
+function playSound(name) {
+  if (!volume) return;
+  if (!sounds.has(name)) {
+    const clip = new Audio('assets/rng/audio/' + name + '.mp3');
+    clip.volume = volume / 100;
+    sounds.set(name, clip);
+  }
+  const clip = sounds.get(name);
+  clip.currentTime = 0;
+  clip.play().catch(() => {});
+}
+
+const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
+const motion = (time) => matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : time;
+
 function el(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -130,9 +174,14 @@ function openScreen() {
   const route = location.hash.slice(1);
   screen = screens.includes(route) ? route : 'map';
   for (const id of screens) byId(id).hidden = id !== screen;
-  byId('back').hidden = screen === 'map';
+  byId('return-row').hidden = screen === 'map';
+  byId('gacha-wallet').hidden = screen !== 'gacha';
+  if (opening.open) opening.close();
+  if (wheelCatalog.open) wheelCatalog.close();
+  if (wheelRoll.open) wheelRoll.close();
   if (reveal.open) reveal.close();
   renderCurrent();
+  if (screen === 'albums' && achievementsVisible) syncStoryRewards();
   const returnTarget = screen === 'map' && lastStop
     ? document.querySelector(`[data-screen="${lastStop}"]`)
     : byId(screen + '-title');
@@ -150,6 +199,13 @@ for (const button of document.querySelectorAll('[data-screen]')) {
 byId('back').addEventListener('click', () => { location.hash = 'map'; });
 window.addEventListener('hashchange', openScreen);
 window.addEventListener('storage', (event) => {
+  if (event.key === audioKey) {
+    volume = Math.min(100, nonnegative(readStorage(audioKey), 65));
+    updateVolume();
+  }
+  if (event.key?.startsWith(storyPrefix) && screen === 'albums' && achievementsVisible) {
+    syncStoryRewards();
+  }
   if (!adminMode && (event.key === balanceKey || event.key === collectionKey || event.key === null)) {
     state = readState();
     renderCurrent();
@@ -187,9 +243,14 @@ function renderMachine() {
 }
 
 function renderGachaButtons() {
-  const pool = machinePool(MACHINES[machineIndex]);
-  byId('open-one').disabled = buying || !pool.length || !canAfford(state.wallet, 100);
-  byId('open-ten').disabled = buying || !pool.length || !canAfford(state.wallet, 900);
+  for (const [id, count, label] of [['open-one', 1, '1 капсула'], ['open-ten', 10, '10 капсул']]) {
+    const { cost, free } = capsulePrice(count, state.wallet);
+    const button = byId(id);
+    button.disabled = buying || !canAfford(state.wallet, cost);
+    button.textContent = label + ' · ' + (cost
+      ? coins(cost) + ' монет' + (free ? ` + ${free} беспл.` : '')
+      : 'бесплатно');
+  }
   byId('prev-machine').disabled = byId('next-machine').disabled = buying || MACHINES.length < 2;
 }
 
@@ -198,6 +259,12 @@ for (const [id, direction] of [['prev-machine', -1], ['next-machine', 1]]) {
     machineIndex = (machineIndex + direction + MACHINES.length) % MACHINES.length;
     renderMachine();
   });
+}
+
+function capsulePrice(count, wallet, machine = MACHINES[machineIndex]) {
+  const free = Math.min(count, wallet.freeCapsules);
+  const paid = count - free;
+  return { free, cost: paid * (count === 10 ? machine.price * 9 / 10 : machine.price) };
 }
 
 function drawCard(pool) {
@@ -238,26 +305,163 @@ function grantMilestones(next) {
   return grants;
 }
 
-async function buyCapsules(count, cost, trigger) {
-  const pool = machinePool(MACHINES[machineIndex]);
+const opening = byId('opening');
+let openingBatch;
+
+function pullTile(pull) {
+  const button = el('button', undefined, 'pull-tile phase-capsule');
+  button.type = 'button';
+  button.style.setProperty('--tier', RARITIES[pull.card.rarity].color);
+  button.dataset.rarity = pull.card.rarity;
+  button.setAttribute('aria-label', 'Открыть капсулу');
+
+  const capsule = el('span', undefined, 'pull-capsule');
+  capsule.append(el('span'), el('span'));
+  const burst = el('span', undefined, 'pull-burst');
+  const card = el('span', undefined, 'pull-card');
+  const back = el('span', undefined, 'pull-back');
+  back.append(el('span', '◆'), el('span', 'Minigames'));
+  const face = el('span', undefined, 'pull-face');
+  const image = el('img');
+  image.src = pull.card.image;
+  image.alt = '';
+  face.append(image, el('strong', pull.card.title));
+  if (pull.duplicate) face.append(el('small', `+${coins(pull.bonus)} монет`));
+  card.append(back, face);
+  button.append(capsule, burst, card);
+  return button;
+}
+
+function setPullPhase(pull, phase) {
+  pull.tile.className = 'pull-tile phase-' + phase;
+  pull.phase = phase;
+}
+
+function updateOpening(batch) {
+  const finished = batch.pulls.every((pull) => pull.phase === 'face');
+  byId('opening-prompt').hidden = batch.pulls.every((pull) => pull.phase !== 'capsule');
+  byId('flip-all').hidden = batch.pulls.length === 1 || finished || !byId('opening-prompt').hidden;
+  byId('flip-all').disabled = batch.busy;
+  byId('finish-opening').hidden = !finished || batch.busy;
+  byId('skip-label').hidden = finished;
+  for (const pull of batch.pulls) pull.tile.disabled = batch.busy || pull.phase === 'face';
+  if (finished && !batch.busy) byId('finish-opening').focus();
+}
+
+async function crackCapsules(batch) {
+  if (batch.busy || batch.pulls[0].phase !== 'capsule') return;
+  batch.busy = true;
+  updateOpening(batch);
+  const skip = byId('skip-reveal').checked;
+  if (!skip) playSound('card-pull');
+  for (const pull of batch.pulls) setPullPhase(pull, 'crack');
+  await wait(skip ? 0 : motion(460));
+  if (!opening.open || openingBatch !== batch) return;
+  for (const pull of batch.pulls) {
+    setPullPhase(pull, 'back');
+    pull.tile.setAttribute('aria-label', 'Перевернуть карточку');
+  }
+  batch.busy = false;
+  updateOpening(batch);
+  if (batch.pulls.length === 1) await flipPulls(batch, batch.pulls);
+  else byId('flip-all').focus();
+}
+
+async function flipPulls(batch, pulls) {
+  if (batch.busy) return;
+  batch.busy = true;
+  updateOpening(batch);
+  const skip = byId('skip-reveal').checked;
+  const fast = skip || pulls.every((pull) => pull.duplicate);
+  for (const pull of pulls) {
+    if (pull.phase !== 'back' || !opening.open || openingBatch !== batch) continue;
+    if (!fast && pull.card.rarity !== 'common') {
+      setPullPhase(pull, 'flare');
+      await wait(motion(390));
+      if (!opening.open || openingBatch !== batch) return;
+    }
+    setPullPhase(pull, fast ? 'turn-fast' : 'turn');
+    await wait(motion(fast ? 75 : 320));
+    if (!opening.open || openingBatch !== batch) return;
+    setPullPhase(pull, 'face');
+    pull.tile.setAttribute('aria-label', pull.card.title);
+    if (!skip) playSound(pull.duplicate ? 'common' : pull.card.rarity);
+    if (pull.bonus) playSound('currency');
+    if (!pull.duplicate && !skip) await showCard(pull.card, pull.tile, true, false);
+  }
+  if (openingBatch !== batch) return;
+  batch.busy = false;
+  updateOpening(batch);
+  if (opening.open && byId('finish-opening').hidden && !byId('flip-all').hidden) byId('flip-all').focus();
+}
+
+function showOpening(pulls, trigger) {
+  const batch = { pulls, busy: false, trigger };
+  openingBatch = batch;
+  byId('opening-grid').classList.toggle('is-single', pulls.length === 1);
+  byId('opening-grid').replaceChildren(...pulls.map((pull) => {
+    pull.tile = pullTile(pull);
+    pull.phase = 'capsule';
+    pull.tile.addEventListener('click', () => {
+      if (pull.phase === 'capsule') crackCapsules(batch);
+      else if (pull.phase === 'back') flipPulls(batch, [pull]);
+    });
+    return pull.tile;
+  }));
+  updateOpening(batch);
+  opening.showModal();
+  pulls[0].tile.focus();
+  if (pulls.length > 1) {
+    setTimeout(() => {
+      if (opening.open && openingBatch === batch) crackCapsules(batch);
+    }, motion(850));
+  }
+}
+
+byId('flip-all').addEventListener('click', () => {
+  flipPulls(openingBatch, openingBatch.pulls.filter((pull) => pull.phase === 'back'));
+});
+byId('finish-opening').addEventListener('click', () => opening.close());
+opening.addEventListener('cancel', (event) => {
+  if (byId('finish-opening').hidden) event.preventDefault();
+});
+opening.addEventListener('close', () => {
+  const batch = openingBatch;
+  openingBatch = null;
+  if (screen === 'gacha' && batch) {
+    byId('pulls').hidden = false;
+    (batch.trigger.disabled ? byId('gacha-title') : batch.trigger).focus();
+  }
+});
+
+async function buyCapsules(count, trigger) {
+  const machine = MACHINES[machineIndex];
+  const pool = machinePool(machine);
   if (buying || !pool.length) return;
   const revision = modeRevision;
   buying = true;
   renderGachaButtons();
   try {
+    const forcedCard = adminMode && cardsById.get(byId('admin-gacha').value);
     const result = await changeState((next) => {
+      const { cost, free } = capsulePrice(count, next.wallet, machine);
       if (!spend(next.wallet, cost)) return null;
-      const pulls = Array.from({ length: count }, () => {
-        const card = drawCard(pool);
+      next.wallet.freeCapsules -= free;
+      let tickets = 0;
+      const pulls = Array.from({ length: count }, (_, index) => {
+        const card = (index === 0 && forcedCard) || drawCard(pool);
         const duplicate = collectCard(next.collection, card.id);
-        const bonus = duplicate ? award(next, 15) : 0;
+        const bonus = duplicate ? award(next, RARITIES[card.rarity].duplicate) : 0;
+        if (Math.random() < .2) tickets += 1;
         return { card, duplicate, bonus };
       });
-      return { pulls, grants: grantMilestones(next) };
+      next.wallet.wheelTickets += tickets;
+      return { pulls, tickets, grants: grantMilestones(next) };
     });
-    if (!result) return;
+    if (!result || revision !== modeRevision) return;
+    if (forcedCard) byId('admin-gacha').value = '';
 
-    const { pulls, grants } = result;
+    const { pulls, grants, tickets } = result;
     byId('pull-list').replaceChildren(...pulls.map(({ card, duplicate, bonus }) => {
       const row = el('li');
       const name = el('span', card.title);
@@ -265,76 +469,67 @@ async function buyCapsules(count, cost, trigger) {
       row.append(name, el('span', duplicate ? `Дубликат · +${coins(bonus)}` : 'Новая карточка'));
       return row;
     }));
-    byId('pulls').hidden = false;
+    byId('pulls').hidden = true;
     const summary = grants.map(({ title, percent, bonus }) => `«${title}» · ${percent}% · +${coins(bonus)} монет`);
-    byId('gacha-status').textContent = summary.length ? summary.join(' • ') : 'Капсулы открыты.';
-    if (screen === 'gacha') {
-      const cabinet = byId('machine');
-      cabinet.classList.add('is-dispensing');
-      await new Promise((resolve) => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 440));
-      cabinet.classList.remove('is-dispensing');
-    }
-    buying = false;
-    renderGachaButtons();
-    if (screen === 'gacha' && revision === modeRevision) {
-      const discoveries = pulls.filter((pull) => !pull.duplicate).map((pull) => pull.card);
-      if (discoveries.length) showCards(discoveries, trigger, true);
-      else if (!trigger.disabled) trigger.focus();
-      else byId('gacha-title').focus();
-    }
+    if (tickets) summary.push(`Прокруты колеса +${tickets}`);
+    byId('gacha-status').textContent = summary.join(' • ');
+    if (screen !== 'gacha') return;
+    const cabinet = byId('machine');
+    playSound('machine');
+    cabinet.classList.add('is-dispensing');
+    await wait(motion(440));
+    cabinet.classList.remove('is-dispensing');
+    if (screen !== 'gacha' || revision !== modeRevision) return;
+    playSound('capsule');
+    if (grants.length) playSound('currency');
+    showOpening(pulls, trigger);
   } finally {
     buying = false;
     renderGachaButtons();
   }
 }
 
-byId('open-one').addEventListener('click', (event) => buyCapsules(1, 100, event.currentTarget));
-byId('open-ten').addEventListener('click', (event) => buyCapsules(10, 900, event.currentTarget));
+byId('open-one').addEventListener('click', (event) => buyCapsules(1, event.currentTarget));
+byId('open-ten').addEventListener('click', (event) => buyCapsules(10, event.currentTarget));
 
 const reveal = byId('reveal');
-const rewardAudio = new Audio('assets/rewards/character-reveal.mp3');
-rewardAudio.volume = 0.45;
-let revealCards = [];
-let revealIndex = 0;
 let revealTrigger;
-let newCards;
 
-function updateReveal() {
-  const card = revealCards[revealIndex];
+function showCard(card, trigger, discovered = false, sound = true) {
+  revealTrigger = trigger;
   const rarity = RARITIES[card.rarity];
   byId('reveal-title').textContent = card.title;
   byId('reveal-image').src = card.image;
   byId('reveal-image').alt = card.title;
   byId('reveal-rarity').textContent = rarity.name;
   byId('reveal-rarity').style.color = rarity.color;
-  byId('reveal-caption').textContent = newCards
-    ? `Новая карточка · ${revealIndex + 1} из ${revealCards.length}`
+  byId('reveal-caption').textContent = discovered
+    ? 'Новая карточка'
     : ALBUMS.find((album) => album.id === card.album).title;
-  byId('next-reveal').textContent = revealIndex + 1 < revealCards.length ? 'Следующая карточка' : 'Готово';
-  if (newCards) {
-    rewardAudio.currentTime = 0;
-    rewardAudio.play().catch(() => {});
+  const copies = state.collection.copies[card.id];
+  byId('reveal-count').textContent = `Получено ${coins(copies?.received ?? 0)} · в наличии ${coins(copies?.available ?? 0)}`;
+  const recipe = byId('reveal-recipe');
+  recipe.replaceChildren();
+  recipe.hidden = !card.fuse;
+  if (card.fuse) {
+    card.fuse.forEach((id, index) => {
+      if (index) recipe.append(el('span', '+'));
+      const ingredient = cardsById.get(id);
+      const item = el('figure');
+      const art = el('img');
+      art.src = ingredient.image;
+      art.alt = '';
+      item.append(art, el('figcaption', ingredient.title));
+      recipe.append(item);
+    });
   }
-}
-
-function showCards(cards, trigger, discovered = false) {
-  revealCards = cards;
-  revealIndex = 0;
-  revealTrigger = trigger;
-  newCards = discovered;
-  updateReveal();
   reveal.showModal();
   byId('next-reveal').focus();
+  if (discovered && sound) playSound(card.rarity);
+  return new Promise((resolve) => reveal.addEventListener('close', resolve, { once: true }));
 }
 
-byId('next-reveal').addEventListener('click', () => {
-  if (revealIndex + 1 >= revealCards.length) {
-    reveal.close();
-  } else {
-    revealIndex += 1;
-    updateReveal();
-  }
-});
+byId('next-reveal').addEventListener('click', () => reveal.close());
 byId('close-reveal').addEventListener('click', () => reveal.close());
 reveal.addEventListener('close', () => {
   if (revealTrigger?.isConnected && !revealTrigger.disabled && !revealTrigger.closest('[hidden]')) {
@@ -352,8 +547,8 @@ for (const [id, rarity] of Object.entries(RARITIES)) {
 byId('card-search').addEventListener('input', renderAlbums);
 byId('rarity-filter').addEventListener('change', renderAlbums);
 
-function albumCard(card, owned) {
-  const visible = owned || adminMode;
+function albumCard(card, owned, preview = true) {
+  const visible = owned || (preview && adminMode);
   const tile = el(visible ? 'button' : 'div', undefined, 'album-card');
   tile.style.setProperty('--rarity', RARITIES[card.rarity].color);
   if (visible) {
@@ -363,15 +558,15 @@ function albumCard(card, owned) {
     image.alt = '';
     image.loading = 'lazy';
     tile.append(image);
-    tile.addEventListener('click', () => showCards([card], tile));
+    if (preview) tile.addEventListener('click', () => showCard(card, tile));
   } else {
     const silhouette = el('span', 'Закрыто', 'card-silhouette');
+    tile.classList.add('is-locked');
     tile.append(silhouette);
   }
-  tile.append(el('strong', card.title), el('small', RARITIES[card.rarity].name));
-  const copies = state.collection.copies[card.id];
-  if (copies) tile.append(el('span', `Получено ${coins(copies.received)} · в наличии ${coins(copies.available)}`, 'copy-count'));
-  else if (adminMode) tile.append(el('span', 'Предпросмотр', 'copy-count'));
+  if (visible || (!card.fuse && card.album !== 'wheel')) {
+    tile.append(el('strong', card.title), el('small', RARITIES[card.rarity].name));
+  }
   return tile;
 }
 
@@ -424,7 +619,9 @@ function renderAlbums() {
 
 const cardsById = new Map(REWARDS.map((card) => [card.id, card]));
 const fuseCards = REWARDS.filter((card) => card.fuse);
+const fuseSelection = { left: null, right: null };
 let fusing = false;
+let hinting = false;
 
 function fuseRequirements(card, collection) {
   const materials = new Map();
@@ -434,50 +631,204 @@ function fuseRequirements(card, collection) {
   }));
 }
 
-function renderFuse() {
-  const recipes = fuseCards.map((card) => {
-    const recipe = el('article', undefined, 'fuse-recipe');
-    const name = el('h2', card.title);
-    name.style.color = RARITIES[card.rarity].color;
-    const materials = el('ul');
-    const requirements = fuseRequirements(card, state.collection);
-    for (const { id, needed, spare } of requirements) {
-      materials.append(el('li', `${cardsById.get(id).title} · запас ${coins(spare)}/${needed}`));
-    }
-    const created = state.collection.owned.includes(card.id);
-    const button = el('button', created ? 'Карточка открыта' : 'Объединить', 'pixel-button');
-    button.type = 'button';
-    button.disabled = fusing || created || requirements.some(({ spare, needed }) => spare < needed);
-    button.addEventListener('click', () => fuseCard(card));
-    recipe.append(name, materials, button);
-    return recipe;
-  });
-  byId('fuse-recipes').replaceChildren(...recipes);
+function selectFuse(side, id) {
+  if (fusing || (id && !state.collection.owned.includes(id))) return;
+  fuseSelection[side] = id;
+  byId('fuse-mixer').classList.remove('invalid-fuse');
+  byId('fuse-status').textContent = '';
+  renderFuseSelection();
 }
 
-async function fuseCard(card) {
-  if (fusing) return;
-  fusing = true;
-  renderFuse();
+for (const side of ['left', 'right']) {
+  const slot = byId('fuse-slot-' + side);
+  slot.addEventListener('click', () => selectFuse(side, null));
+  slot.addEventListener('dragover', (event) => {
+    if (!fusing && event.dataTransfer.types.includes('application/x-rng-fuse-' + side)) event.preventDefault();
+  });
+  slot.addEventListener('drop', (event) => {
+    event.preventDefault();
+    selectFuse(side, event.dataTransfer.getData('application/x-rng-fuse-' + side) || null);
+  });
+}
+
+function renderFuseSelection() {
+  for (const [side, id] of Object.entries(fuseSelection)) {
+    const slot = byId('fuse-slot-' + side);
+    const card = cardsById.get(id);
+    slot.replaceChildren();
+    slot.setAttribute('aria-label', (side === 'left' ? 'Левая карточка' : 'Правая карточка') +
+      (card ? `: ${card.title}. Очистить слот` : ''));
+    if (card) {
+      const art = el('img');
+      art.src = card.image;
+      art.alt = '';
+      slot.append(art, el('span', card.title));
+    } else {
+      slot.textContent = side === 'left' ? 'Слева' : 'Справа';
+    }
+    const list = byId('fuse-' + side);
+    for (const tile of list.querySelectorAll('button[data-card]')) {
+      tile.setAttribute('aria-pressed', tile.dataset.card === id);
+    }
+  }
+  byId('combine').disabled = fusing || !fuseSelection.left || !fuseSelection.right;
+}
+
+function hintCandidates(collection) {
+  return fuseCards.filter(({ id }) => !collection.owned.includes(id) && !collection.hints.includes(id));
+}
+
+function hintPrice(collection) {
+  const percent = Math.floor(fuseCards.filter(({ id }) => collection.owned.includes(id)).length * 100 / fuseCards.length);
+  if (percent <= 40) return 100;
+  if (percent <= 60) return 300;
+  if (percent <= 80) return 500;
+  return 1000;
+}
+
+function touchFuseHandle(card, side) {
+  const grip = el('span', '⠿', 'fuse-grip');
+  grip.setAttribute('aria-hidden', 'true');
+  const slot = byId('fuse-slot-' + side);
+  let ghost;
+  let start;
+  grip.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' || fusing) return;
+    event.preventDefault();
+    start = { x: event.clientX, y: event.clientY };
+    grip.setPointerCapture(event.pointerId);
+  });
+  grip.addEventListener('pointermove', (event) => {
+    if (!start) return;
+    if (!ghost && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) {
+      ghost = el('span', card.title, 'fuse-ghost');
+      document.body.append(ghost);
+      slot.classList.add('drop-target');
+    }
+    if (!ghost) return;
+    ghost.style.transform = `translate(${event.clientX + 10}px, ${event.clientY + 10}px)`;
+  });
+  function stop(event) {
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const dragged = Boolean(ghost);
+    ghost?.remove();
+    ghost = null;
+    start = null;
+    slot.classList.remove('drop-target');
+    if (dragged && event.type === 'pointerup' && slot.contains(target)) selectFuse(side, card.id);
+  }
+  grip.addEventListener('pointerup', stop);
+  grip.addEventListener('pointercancel', stop);
+  grip.addEventListener('click', (event) => event.stopPropagation());
+  return grip;
+}
+
+function renderFuse() {
+  const ownedIds = new Set(state.collection.owned);
+  const ordered = [...REWARDS].sort((a, b) => Number(ownedIds.has(b.id)) - Number(ownedIds.has(a.id)));
+  for (const side of ['left', 'right']) {
+    const list = byId('fuse-' + side);
+    const cards = ordered.map((card) => {
+      const owned = ownedIds.has(card.id);
+      const tile = albumCard(card, owned, false);
+      if (owned) {
+        tile.dataset.card = card.id;
+        tile.draggable = matchMedia('(any-pointer: fine)').matches;
+        tile.addEventListener('click', () => selectFuse(side, fuseSelection[side] === card.id ? null : card.id));
+        tile.addEventListener('dragstart', (event) => {
+          event.dataTransfer.setData('application/x-rng-fuse-' + side, card.id);
+          event.dataTransfer.effectAllowed = 'copy';
+        });
+        tile.classList.add('fuse-ingredient');
+        tile.append(touchFuseHandle(card, side));
+      }
+      return tile;
+    });
+    const scrollTop = list.scrollTop;
+    list.replaceChildren(...cards);
+    list.scrollTop = scrollTop;
+  }
+  renderFuseSelection();
+  const { collection, wallet } = state;
+  byId('fuse-recipes').replaceChildren(...fuseCards.map((card) => albumCard(card, collection.owned.includes(card.id))));
+  const hints = collection.hints.map((id) => cardsById.get(id)).filter((card) => card?.fuse);
+  byId('fuse-hints').replaceChildren(...hints.map((card) =>
+    el('li', card.fuse.map((id) => cardsById.get(id).title).join(' + '))));
+  byId('fuse-hints').hidden = hints.length === 0;
+  const price = hintPrice(collection);
+  const available = hintCandidates(collection).length > 0;
+  const hint = byId('fuse-hint');
+  hint.disabled = hinting || !available || !canAfford(wallet, price);
+  hint.textContent = available ? `💡 Подсказка · ${coins(price)} монет` : '💡 Больше нет подсказок';
+}
+
+byId('fuse-hint').addEventListener('click', async () => {
+  if (hinting) return;
+  hinting = true;
   try {
-    const grants = await changeState((next) => {
+    const card = await changeState((next) => {
+      const candidates = hintCandidates(next.collection);
+      if (!candidates.length || !spend(next.wallet, hintPrice(next.collection))) return null;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      next.collection.hints.push(chosen.id);
+      return chosen;
+    });
+    if (card) {
+      const pair = card.fuse.map((id) => cardsById.get(id).title).join(' + ');
+      byId('fuse-hint-status').textContent = `Новая подсказка · ${pair}`;
+    }
+  } finally {
+    hinting = false;
+    renderFuse();
+  }
+});
+
+const combineButton = byId('combine');
+// A touch drag can suppress Chromium's synthesized click on the next tap.
+combineButton.addEventListener('touchend', (event) => {
+  if (combineButton.disabled || !event.cancelable || event.touches.length) return;
+  const point = event.changedTouches[0];
+  if (!combineButton.contains(document.elementFromPoint(point.clientX, point.clientY))) return;
+  event.preventDefault();
+  combineButton.click();
+}, { passive: false });
+
+combineButton.addEventListener('click', async () => {
+  const { left, right } = fuseSelection;
+  if (fusing || !left || !right) return;
+  const card = fuseCards.find(({ fuse: [a, b] }) => (a === left && b === right) || (a === right && b === left));
+  const status = byId('fuse-status');
+  if (!card) {
+    status.textContent = 'Такого Fuse не существует.';
+    byId('fuse-mixer').classList.add('invalid-fuse');
+    return;
+  }
+  fusing = true;
+  renderFuseSelection();
+  try {
+    const result = await changeState((next) => {
+      if (next.collection.owned.includes(card.id)) return { message: 'У вас уже был такой Fuse.' };
       const requirements = fuseRequirements(card, next.collection);
-      if (next.collection.owned.includes(card.id) || requirements.some(({ spare, needed }) => spare < needed)) return null;
+      if (requirements.some(({ spare, needed }) => spare < needed)) return { message: 'Нужны запасные копии обеих карт.' };
       for (const { id, needed } of requirements) next.collection.copies[id].available -= needed;
       collectCard(next.collection, card.id);
-      return grantMilestones(next);
+      return { grants: grantMilestones(next) };
     });
-    if (grants === null) return;
-    const total = grants.reduce((sum, grant) => sum + grant.bonus, 0);
-    byId('fuse-status').textContent = total
-      ? `Открыта карточка «${card.title}» · +${coins(total)} монет за прогресс альбома`
-      : `Открыта карточка «${card.title}»`;
-    if (screen === 'fuse') showCards([card], byId('fuse-title'), true);
+    if (!result) return;
+    if (result.message) {
+      status.textContent = result.message;
+      return;
+    }
+    const total = result.grants.reduce((sum, grant) => sum + grant.bonus, 0);
+    status.textContent = `Открыта карточка «${card.title}»` +
+      (total ? ` · +${coins(total)} монет за прогресс альбома` : '');
+    if (total) playSound('currency');
+    if (screen === 'fuse') showCard(card, byId('combine'), true);
   } finally {
     fusing = false;
     renderFuse();
   }
-}
+});
 
 const upgradeCost = (level) => 150 + 75 * level;
 let upgrading = false;
@@ -486,11 +837,14 @@ function renderUpgrade() {
   const { level } = state.wallet;
   byId('upgrade-level').textContent = `${multiplier(level)} · уровень ${level} из 10`;
   byId('upgrade-progress').value = level;
+  const free = state.wallet.upgradeVouchers.includes(level + 1);
+  const vouchers = state.wallet.upgradeVouchers.map(multiplier).join(', ');
+  byId('upgrade-vouchers').textContent = vouchers ? 'Бесплатные улучшения · ' + vouchers : '';
   const button = byId('buy-upgrade');
-  button.disabled = upgrading || level >= 10 || !canAfford(state.wallet, upgradeCost(level));
+  button.disabled = upgrading || level >= 10 || (!free && !canAfford(state.wallet, upgradeCost(level)));
   button.textContent = level >= 10
     ? 'Максимальный уровень'
-    : `До ${multiplier(level + 1)} · ${coins(upgradeCost(level))} монет`;
+    : `До ${multiplier(level + 1)} · ${free ? 'бесплатно' : coins(upgradeCost(level)) + ' монет'}`;
 }
 
 byId('buy-upgrade').addEventListener('click', async () => {
@@ -499,8 +853,10 @@ byId('buy-upgrade').addEventListener('click', async () => {
   renderUpgrade();
   try {
     const level = await changeState((next) => {
-      const cost = upgradeCost(next.wallet.level);
-      if (next.wallet.level >= 10 || !spend(next.wallet, cost)) return null;
+      if (next.wallet.level >= 10) return null;
+      const voucher = next.wallet.upgradeVouchers.indexOf(next.wallet.level + 1);
+      if (voucher >= 0) next.wallet.upgradeVouchers.splice(voucher, 1);
+      else if (!spend(next.wallet, upgradeCost(next.wallet.level))) return null;
       next.wallet.level += 1;
       return next.wallet.level;
     });
@@ -592,6 +948,7 @@ byId('deal').addEventListener('click', async () => {
     hand = finalHand;
     pokerPhase = 'new';
     byId('poker-status').textContent = `${name} · +${coins(amount)} монет`;
+    playSound('currency');
   }
   renderHand();
   if (screen === 'poker') byId('deal').focus();
@@ -602,55 +959,222 @@ for (const [name, value] of pokerPrizes) {
 }
 
 const wheel = byId('fortune-wheel');
-const wheelStep = 360 / wheelPrizes.length;
-for (const [index, prize] of wheelPrizes.entries()) {
-  const label = el('span', String(prize));
-  label.style.setProperty('--angle', index * wheelStep + 'deg');
-  wheel.append(label);
-}
+const wheelCatalog = byId('wheel-catalog');
+const wheelRoll = byId('wheel-roll');
+const wheelStep = 360 / WHEEL_PRIZES.length;
+const wheelCards = WHEEL_CARD_CHANCES.map(({ id, chance }) => ({ card: cardsById.get(id), chance: chance / 100 }));
 let spinning = false;
 let wheelRotation = 0;
 
-function renderWheel() {
-  const remaining = Math.max(0, Math.ceil((state.wallet.lastSpin + wheelDelay - Date.now()) / 1000));
-  byId('spin').disabled = spinning || remaining > 0;
-  byId('spin').textContent = spinning ? 'Вращается…' : remaining ? `Следующее вращение через ${remaining} с` : 'Крутить колесо';
+function showWheelCatalog() {
+  byId('wheel-collection').replaceChildren(...wheelCards.map(({ card }) => {
+    const owned = state.collection.owned.includes(card.id);
+    return albumCard(card, owned);
+  }));
+  wheelCatalog.showModal();
 }
+
+const wheelColors = WHEEL_PRIZES.map(({ color }, index) =>
+  `${color} ${index * wheelStep}deg ${(index + 1) * wheelStep}deg`);
+wheel.style.setProperty('--sectors', wheelColors.join(', '));
+
+for (const [index, prize] of WHEEL_PRIZES.entries()) {
+  const marker = el('span', prize.short);
+  marker.append(el('small', prize.chance + '%'));
+  marker.style.setProperty('--angle', index * wheelStep + 'deg');
+  wheel.append(marker);
+
+  const item = el('li');
+  item.style.setProperty('--sector', prize.color);
+  if (prize.cards) {
+    const link = el('button', prize.label, 'wheel-catalog-link');
+    link.type = 'button';
+    link.addEventListener('click', showWheelCatalog);
+    item.append(link);
+  } else item.append(el('span', prize.label));
+  item.append(el('strong', prize.chance + '%'));
+  byId('wheel-sectors').append(item);
+}
+
+wheel.addEventListener('click', (event) => {
+  if (spinning || screen !== 'wheel') return;
+  const bounds = wheel.getBoundingClientRect();
+  const x = event.clientX - (bounds.left + bounds.width / 2);
+  const y = event.clientY - (bounds.top + bounds.height / 2);
+  // A rotated square has a larger bounding box. The rim still has the original radius.
+  const radius = wheel.offsetWidth / 2;
+  if (Math.hypot(x, y) > radius || Math.hypot(x, y) < radius * .14) return;
+  const angle = Math.atan2(x, -y) * 180 / Math.PI;
+  const offset = ((angle - wheelRotation + wheelStep / 2) % 360 + 360) % 360;
+  if (WHEEL_PRIZES[Math.floor(offset / wheelStep)].cards) showWheelCatalog();
+});
+byId('close-wheel-catalog').addEventListener('click', () => wheelCatalog.close());
+
+function renderWheel() {
+  const remaining = adminMode ? 0 : Math.max(0, Math.ceil((state.wallet.lastSpin + wheelDelay - Date.now()) / 1000));
+  const tickets = state.wallet.wheelTickets;
+  byId('wheel-tickets').textContent = 'Прокруты · ' + (adminMode ? '∞' : coins(tickets));
+  byId('spin').disabled = spinning || remaining > 0 || (!adminMode && tickets === 0);
+  byId('spin').textContent = spinning ? 'Вращается…'
+    : remaining ? `Следующее вращение через ${remaining} с`
+    : tickets || adminMode ? 'Крутить колесо' : 'Нет прокрутов';
+}
+
+function payWheelPrize(next, prize, card) {
+  if (prize.coins) return { text: `Вы выиграли ${coins(award(next, prize.coins))} монет!`, currency: true };
+  if (prize.capsules) {
+    next.wallet.freeCapsules += prize.capsules;
+    return { text: `Бесплатные капсулы · +${prize.capsules}` };
+  }
+  if (prize.level) {
+    if (next.wallet.level >= prize.level || next.wallet.upgradeVouchers.includes(prize.level)) {
+      return { text: `Улучшение уже получено · +${coins(award(next, upgradeCost(prize.level - 1)))} монет`, currency: true };
+    }
+    next.wallet.upgradeVouchers.push(prize.level);
+    return { text: `Бесплатное улучшение до ${multiplier(prize.level)} ждёт в разделе «Улучшения».` };
+  }
+  const duplicate = collectCard(next.collection, card.id);
+  const bonus = duplicate ? award(next, RARITIES[card.rarity].duplicate) : 0;
+  const grants = grantMilestones(next);
+  const extra = (bonus ? ` · дубликат +${coins(bonus)} монет` : '') +
+    (grants.length ? ` · альбом +${coins(grants.reduce((sum, grant) => sum + grant.bonus, 0))} монет` : '');
+  return { card, duplicate, text: card.title + extra, currency: Boolean(bonus || grants.length) };
+}
+
+function showRollingCard(card, visible = false) {
+  const slot = byId('wheel-roll-card');
+  slot.style.setProperty('--rarity', RARITIES[card.rarity].color);
+  const art = visible ? el('img') : el('span', '✦', 'card-silhouette');
+  if (visible) {
+    art.src = card.image;
+    art.alt = '';
+  }
+  slot.replaceChildren(art);
+}
+
+async function rollWheelCard(reward, revision) {
+  const { card, duplicate } = reward;
+  byId('wheel-roll-name').textContent = '';
+  showRollingCard(wheelCards[0].card);
+  wheelRoll.showModal();
+  for (let index = 0; index < 10; index++) {
+    if (!wheelRoll.open || revision !== modeRevision) return;
+    const candidate = wheelCards[index % wheelCards.length].card;
+    showRollingCard(candidate, (candidate !== card || duplicate) && state.collection.owned.includes(candidate.id));
+    await wait(motion(65 + index * 14));
+  }
+  if (!wheelRoll.open || revision !== modeRevision) return;
+  showRollingCard(card, true);
+  byId('wheel-roll-name').textContent = card.title;
+  if (reward.currency) playSound('currency');
+  if (duplicate) playSound('common');
+  await wait(motion(550));
+  if (!wheelRoll.open || revision !== modeRevision) return;
+  wheelRoll.close();
+  if (!duplicate) showCard(card, byId('spin'), true);
+}
+wheelRoll.addEventListener('cancel', (event) => event.preventDefault());
 
 byId('spin').addEventListener('click', async () => {
   if (spinning) return;
   const revision = modeRevision;
   spinning = true;
   renderWheel();
-  const index = Math.floor(Math.random() * wheelPrizes.length);
-  const amount = await changeState((next) => {
-    const now = Date.now();
-    if (now - next.wallet.lastSpin < wheelDelay) return null;
-    next.wallet.lastSpin = now;
-    return award(next, wheelPrizes[index]);
-  });
-  if (amount !== null) {
+  try {
+    const forced = adminMode && WHEEL_PRIZES.find((prize) => prize.id === byId('admin-wheel').value);
+    const prize = forced || drawCard(WHEEL_PRIZES.map((item) => ({ card: item, chance: item.chance / 100 })));
+    const forcedCard = adminMode && cardsById.get(byId('admin-wheel-card').value);
+    const reward = await changeState((next) => {
+      const now = Date.now();
+      if (!adminMode) {
+        if (next.wallet.wheelTickets === 0 || now - next.wallet.lastSpin < wheelDelay) return null;
+        next.wallet.wheelTickets -= 1;
+        next.wallet.lastSpin = now;
+      }
+      return payWheelPrize(next, prize, prize.cards ? forcedCard || drawCard(wheelCards) : null);
+    });
+    if (!reward || revision !== modeRevision) return;
+    byId('admin-wheel').value = '';
+    if (prize.cards) byId('admin-wheel-card').value = '';
     byId('wheel-status').textContent = '';
-    const target = (360 - index * wheelStep) % 360;
+    const target = (360 - WHEEL_PRIZES.indexOf(prize) * wheelStep) % 360;
     wheelRotation += 360 * 4 + (target - wheelRotation % 360 + 360) % 360;
     wheel.style.transform = `rotate(${wheelRotation}deg)`;
-    await new Promise((resolve) => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2100));
-    if (revision === modeRevision) byId('wheel-status').textContent = `Вы выиграли ${coins(amount)} монет!`;
+    await wait(motion(2100));
+    if (revision !== modeRevision) return;
+    byId('wheel-status').textContent = reward.text;
+    if (reward.card && screen === 'wheel') await rollWheelCard(reward, revision);
+    else if (reward.currency) playSound('currency');
+  } finally {
+    spinning = false;
+    renderWheel();
   }
-  spinning = false;
-  renderWheel();
 });
+
+const storyPrefix = 'minigames.seryozha.';
+const storyRewards = [
+  ...(typeof achievements === 'undefined' ? [] : achievements).map(({ id, title }) =>
+    ({ id, title, type: 'Достижение', value: 15 })),
+  ...(typeof endings === 'undefined' ? [] : endings).map(({ id, title, intermediate }) =>
+    ({ id, title, type: intermediate ? 'Промежуточная концовка' : 'Концовка', value: 10 })),
+];
+let achievementsVisible = false;
+
+function unlockedStoryRewards() {
+  const endingIds = new Set(unique(readStorage(storyPrefix + 'endings')));
+  return storyRewards.filter(({ id, type }) => {
+    if (type !== 'Достижение') return endingIds.has(id);
+    try { return localStorage.getItem(storyPrefix + id) === '1'; } catch { return false; }
+  });
+}
+
+function renderStoryRewards() {
+  const unlocked = new Set(unlockedStoryRewards().map(({ id }) => id));
+  const claimed = state.wallet.storyClaimed;
+  byId('crystals').textContent = `${coins(state.wallet.crystals)} кристаллов · получено наград ${claimed.length} из ${storyRewards.length}`;
+  byId('achievement-rewards').replaceChildren(...storyRewards.map(({ id, title, type, value }) => {
+    const known = unlocked.has(id) || claimed.includes(id);
+    const row = el('li');
+    row.append(el('strong', known ? title : type), el('span', claimed.includes(id) ? `+${value} ◆ получено` : 'Закрыто'));
+    return row;
+  }));
+}
+
+async function syncStoryRewards() {
+  const revision = modeRevision;
+  const count = await changeState((next) => {
+    const rewards = unlockedStoryRewards().filter(({ id }) => !next.wallet.storyClaimed.includes(id));
+    if (!rewards.length) return null;
+    next.wallet.storyClaimed.push(...rewards.map(({ id }) => id));
+    next.wallet.crystals += rewards.reduce((sum, { value }) => sum + value, 0);
+    return rewards.length;
+  });
+  if (count && revision === modeRevision) playSound('currency');
+}
+
+for (const [id, visible] of [['collection-view', false], ['achievements-view', true]]) {
+  byId(id).addEventListener('click', () => {
+    achievementsVisible = visible;
+    byId('album-view').hidden = visible;
+    byId('achievement-view').hidden = !visible;
+    byId('collection-total').hidden = visible;
+    byId('collection-view').setAttribute('aria-pressed', !visible);
+    byId('achievements-view').setAttribute('aria-pressed', visible);
+    renderCurrent();
+    if (visible) syncStoryRewards();
+  });
+}
 
 function renderCurrent() {
   byId('balance').textContent = adminMode ? '∞' : coins(state.wallet.coins);
-  if (screen === 'albums') renderAlbums();
+  if (screen === 'albums') {
+    if (achievementsVisible) renderStoryRewards();
+    else renderAlbums();
+  }
   if (screen === 'fuse') renderFuse();
   if (screen === 'upgrades') renderUpgrade();
-  if (screen === 'gacha') {
-    renderGachaButtons();
-    byId('open-one').title = !canAfford(state.wallet, 100) ? 'Нужно 100 монет' : '';
-    byId('open-ten').title = !canAfford(state.wallet, 900) ? 'Нужно 900 монет' : '';
-  }
+  if (screen === 'gacha') renderGachaButtons();
+  byId('free-capsules').textContent = coins(state.wallet.freeCapsules);
   if (screen === 'wheel') renderWheel();
 }
 
@@ -665,6 +1189,10 @@ function setAdminMode(enabled) {
   adminMode = enabled;
   modeRevision += 1;
   state = readState();
+  fuseSelection.left = fuseSelection.right = null;
+  byId('fuse-hint-status').textContent = '';
+  for (const id of ['admin-wheel', 'admin-wheel-card', 'admin-gacha']) byId(id).value = '';
+  byId('admin-test-status').textContent = '';
   deck = [];
   hand = [];
   held.clear();
@@ -677,6 +1205,7 @@ function setAdminMode(enabled) {
   byId('rng-admin-actions').hidden = !enabled;
   adminForm.hidden = enabled;
   renderCurrent();
+  if (screen === 'albums' && achievementsVisible) syncStoryRewards();
 }
 
 byId('rng-settings-button').addEventListener('click', () => settings.showModal());
@@ -717,6 +1246,42 @@ adminForm.addEventListener('submit', async (event) => {
 adminExit.addEventListener('click', () => {
   setAdminMode(false);
   adminCode.focus();
+});
+
+function addTestOption(id, value, label) {
+  const option = el('option', label);
+  option.value = value;
+  byId(id).append(option);
+}
+
+const machineCards = REWARDS.filter(({ album }) => MACHINES.some(({ albums }) => albums.includes(album)));
+for (const { id, title } of REWARDS) addTestOption('admin-card', id, title);
+for (const { id, title } of machineCards) addTestOption('admin-gacha', id, title);
+for (const { id, label } of WHEEL_PRIZES) addTestOption('admin-wheel', id, label);
+for (const { card } of wheelCards) addTestOption('admin-wheel-card', card.id, card.title);
+
+for (const [id, getCards] of [
+  ['admin-grant-card', () => [cardsById.get(byId('admin-card').value)]],
+  ['admin-grant-all', () => machineCards],
+]) {
+  byId(id).addEventListener('click', async () => {
+    if (!adminMode) return;
+    const cards = getCards();
+    await changeState((next) => {
+      for (const card of cards) {
+        collectCard(next.collection, card.id);
+        collectCard(next.collection, card.id);
+      }
+      return true;
+    });
+    byId('admin-test-status').textContent = cards.length === 1
+      ? `Добавлены 2 копии · ${cards[0].title}`
+      : 'Добавлено по 2 копии каждой карточки автоматов.';
+  });
+}
+
+window.addEventListener('focus', () => {
+  if (screen === 'albums' && achievementsVisible) syncStoryRewards();
 });
 
 renderMachine();

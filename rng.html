@@ -6,18 +6,19 @@
   <meta name="theme-color" content="#0c0b16">
   <title>RNG · Minigames</title>
   <link rel="stylesheet" href="style.css?v=math-lesson">
-  <link rel="stylesheet" href="rng.css?v=admin">
+  <link rel="stylesheet" href="rng.css?v=workshop">
+  <script src="story.js?v=school-intermediate-scenes" defer></script>
   <script src="access-code.js" defer></script>
-  <script type="module" src="rng.js?v=admin"></script>
+  <script type="module" src="rng.js?v=workshop"></script>
 </head>
 <body class="rng">
   <main class="rng-shell">
     <nav class="rng-nav" aria-label="Навигация RNG">
       <a class="nav-link" href="./#games-panel">К играм</a>
-      <button class="nav-link rng-back" type="button" id="back" hidden>На карту</button>
       <button class="nav-link rng-back" id="rng-settings-button" type="button" aria-haspopup="dialog">Настройки</button>
-      <span class="rng-balance"><span class="coin" aria-hidden="true">●</span> <span id="balance" aria-label="Баланс"></span> монет</span>
+      <span class="rng-balance"><span class="coin" aria-hidden="true">●</span> <span id="balance" aria-label="Баланс"></span> монет<span id="gacha-wallet" hidden> · <span id="free-capsules">0</span> беспл. капсул</span></span>
     </nav>
+    <div class="rng-return" id="return-row" hidden><button class="pixel-button" type="button" id="back">← На карту</button></div>
     <p id="rng-admin-status" class="rng-status" role="status" hidden>Режим администратора · игровые действия не сохраняются</p>
     <p id="storage-message" class="rng-status" role="status" hidden></p>
 
@@ -59,14 +60,13 @@
           </div>
           <div class="scene machine-art" aria-hidden="true" data-art="gacha"></div>
           <div class="rng-actions">
-            <button type="button" class="pixel-button" id="open-one">1 капсула · 100 монет</button>
-            <button type="button" class="pixel-button" id="open-ten">10 капсул · 900 монет</button>
+            <button type="button" class="pixel-button" id="open-one"></button>
+            <button type="button" class="pixel-button" id="open-ten"></button>
           </div>
           <p id="gacha-status" class="rng-status" role="status"></p>
         </div>
         <aside class="rng-panel rates">
-          <h2>Шансы автомата</h2>
-          <div id="rates"></div>
+          <details open><summary>Шансы автомата</summary><div id="rates"></div></details>
         </aside>
       </div>
       <div class="rng-panel pulls" id="pulls" hidden>
@@ -77,12 +77,24 @@
 
     <section id="albums" class="rng-screen" aria-labelledby="albums-title" hidden>
       <header class="rng-heading"><h1 id="albums-title" tabindex="-1">Каталог</h1><p id="collection-total"></p></header>
+      <div class="rng-actions catalog-nav" aria-label="Разделы каталога">
+        <button class="rng-button" id="collection-view" type="button" aria-pressed="true">Альбомы</button>
+        <button class="rng-button" id="achievements-view" type="button" aria-pressed="false">Достижения</button>
+      </div>
+      <div id="album-view">
       <div class="rng-panel rng-filters">
         <label>Имя или название <input id="card-search" type="search" placeholder="Например, Кирилл"></label>
         <label>Редкость <select id="rarity-filter"><option value="">Все редкости</option></select></label>
       </div>
       <p class="rng-status" id="empty-search" role="status" hidden>Карточки по этому запросу не найдены.</p>
       <div id="album-list"></div>
+      </div>
+      <article id="achievement-view" class="rng-panel story-achievements" hidden>
+        <h2>Достижения «Дня Серёжи»</h2>
+        <p id="crystals" role="status"></p>
+        <p>15 кристаллов за достижение, 10 за концовку.</p>
+        <ul id="achievement-rewards"></ul>
+      </article>
     </section>
 
     <section id="upgrades" class="rng-screen" aria-labelledby="upgrades-title" hidden>
@@ -94,17 +106,35 @@
         <progress id="upgrade-progress" max="10" aria-label="Уровень множителя"></progress>
         <p>Действует на выигрыши, бонусы за дубликаты и награды альбомов.</p>
         <button class="pixel-button" type="button" id="buy-upgrade"></button>
+        <p id="upgrade-vouchers"></p>
         <p id="upgrade-status" class="rng-status" role="status"></p>
       </div>
     </section>
 
     <section id="fuse" class="rng-screen" aria-labelledby="fuse-title" hidden>
       <header class="rng-heading"><h1 id="fuse-title" tabindex="-1">Fuse</h1><p>Мастерская слияния</p></header>
-      <div class="rng-panel activity">
-        <div class="scene activity-art" aria-hidden="true" data-art="fuse"></div>
-        <p>Объединяйте запасные копии, чтобы открыть эксклюзивные карточки. По одному экземпляру каждой исходной карточки останется в коллекции.</p>
-        <div id="fuse-recipes" class="fuse-recipes"></div>
+      <div class="rng-panel">
+        <p>Перетащите или выберите по одной карточке с каждой стороны. Последний экземпляр всегда остаётся в коллекции.</p>
+        <div class="fuse-workbench">
+          <div class="fuse-side"><h2>Слева</h2><div id="fuse-left" class="fuse-library"></div></div>
+          <div id="fuse-mixer" class="fuse-mixer">
+            <div class="scene activity-art" aria-hidden="true" data-art="fuse"></div>
+            <div class="fuse-slots">
+              <button type="button" id="fuse-slot-left" class="rng-button fuse-slot" aria-label="Левая карточка"></button>
+              <span aria-hidden="true">+</span>
+              <button type="button" id="fuse-slot-right" class="rng-button fuse-slot" aria-label="Правая карточка"></button>
+            </div>
+            <button class="pixel-button" type="button" id="combine">Объединить</button>
+          </div>
+          <div class="fuse-side"><h2>Справа</h2><div id="fuse-right" class="fuse-library"></div></div>
+        </div>
         <p id="fuse-status" class="rng-status" role="status"></p>
+      </div>
+      <div class="rng-panel">
+        <div class="fuse-heading"><h2>Эксклюзивы Fuse</h2><button class="rng-button" type="button" id="fuse-hint"></button></div>
+        <p id="fuse-hint-status" role="status"></p>
+        <ul id="fuse-hints" hidden></ul>
+        <div id="fuse-recipes" class="album-grid"></div>
       </div>
     </section>
 
@@ -122,8 +152,10 @@
     <section id="wheel" class="rng-screen" aria-labelledby="wheel-title" hidden>
       <header class="rng-heading"><h1 id="wheel-title" tabindex="-1">Колесо удачи</h1></header>
       <div class="rng-panel activity">
-        <p>Бесплатное вращение раз в минуту. Все сектора равновероятны.</p>
+        <p>Прокруты выпадают из капсул любого автомата с шансом 20%. Вращать можно раз в минуту.</p>
+        <p id="wheel-tickets"></p>
         <div class="wheel-frame" aria-hidden="true"><div class="fortune-wheel" id="fortune-wheel"></div></div>
+        <ul id="wheel-sectors" class="wheel-sectors" aria-label="Сектора и шансы"></ul>
         <button class="pixel-button" type="button" id="spin">Крутить колесо</button>
         <p id="wheel-status" class="rng-status" role="status"></p>
       </div>
@@ -135,6 +167,7 @@
       <h2 id="rng-settings-title">Настройки RNG</h2>
       <button class="choice" id="rng-settings-close" type="button">Закрыть</button>
     </div>
+    <label class="volume-control" for="rng-volume">Громкость <input id="rng-volume" type="range" min="0" max="100" step="1"><output id="rng-volume-value" for="rng-volume"></output></label>
     <details class="developer-tools" id="rng-developer-tools">
       <summary>Инструменты разработчика</summary>
       <form class="developer-form" id="rng-admin-form">
@@ -145,6 +178,17 @@
       </form>
       <div id="rng-admin-actions" hidden>
         <p>Все карточки доступны для просмотра. Монеты бесконечные.</p>
+        <label for="admin-card">Карточка для Fuse</label>
+        <select id="admin-card"></select>
+        <button class="rng-button" id="admin-grant-card" type="button">Добавить 2 копии</button>
+        <button class="rng-button" id="admin-grant-all" type="button">Добавить по 2 копии всех карт автоматов</button>
+        <label for="admin-wheel">Следующий сектор колеса</label>
+        <select id="admin-wheel"><option value="">Случайный сектор</option></select>
+        <label for="admin-wheel-card">Карточка в особом секторе</label>
+        <select id="admin-wheel-card"><option value="">По шансам сектора</option></select>
+        <label for="admin-gacha">Следующая карточка гачи</label>
+        <select id="admin-gacha"><option value="">По шансам автомата</option></select>
+        <p id="admin-test-status" role="status"></p>
         <button class="choice" id="rng-admin-exit" type="button">Выйти из режима</button>
       </div>
     </details>
@@ -156,7 +200,30 @@
     <h2 id="reveal-title"></h2>
     <img id="reveal-image" alt="">
     <p id="reveal-rarity"></p>
+    <p id="reveal-count"></p>
+    <div id="reveal-recipe" class="reveal-recipe" hidden></div>
     <button class="pixel-button" id="next-reveal" type="button">Готово</button>
+  </dialog>
+
+  <dialog class="rng-dialog opening-dialog" id="opening" aria-labelledby="opening-title">
+    <h2 id="opening-title">Капсулы</h2>
+    <div class="opening-grid" id="opening-grid"></div>
+    <div class="rng-actions opening-actions">
+      <span id="opening-prompt">Нажимай!</span>
+      <button class="pixel-button" id="flip-all" type="button" hidden>Открыть все</button>
+      <label id="skip-label"><input id="skip-reveal" type="checkbox"> Пропускать анимации</label>
+      <button class="pixel-button" id="finish-opening" type="button" hidden>Готово</button>
+    </div>
+  </dialog>
+  <dialog class="rng-dialog" id="wheel-catalog" aria-labelledby="wheel-catalog-title">
+    <h2 id="wheel-catalog-title">Особые карточки колеса</h2>
+    <div class="album-grid" id="wheel-collection"></div>
+    <button class="pixel-button" id="close-wheel-catalog" type="button">Закрыть</button>
+  </dialog>
+  <dialog class="rng-dialog" id="wheel-roll" aria-labelledby="wheel-roll-title">
+    <h2 id="wheel-roll-title">Особая карточка</h2>
+    <div id="wheel-roll-card"></div>
+    <p id="wheel-roll-name" aria-live="polite"></p>
   </dialog>
 
   <template id="art-albums"><i class="plinth"></i><i class="shelf"></i><i class="books"></i><i class="open-book">✧</i></template>
