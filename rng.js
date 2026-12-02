@@ -569,7 +569,8 @@ function showCard(card, trigger, discovered = false, sound = true) {
     });
   }
   reveal.showModal();
-  byId('next-reveal').focus();
+  reveal.scrollTop = 0;
+  byId('close-reveal').focus({ preventScroll: true });
   if (discovered && sound) playSound(RARITIES[card.rarity].sound ?? card.rarity);
   return new Promise((resolve) => reveal.addEventListener('close', resolve, { once: true }));
 }

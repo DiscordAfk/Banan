@@ -363,9 +363,18 @@ button.playing-card[aria-pressed="true"] { border-color: #8affca; background: #b
 .rng-dialog::backdrop { background: #090614dc; }
 .rng-dialog h2 { margin: .45rem 2rem; }
 .rng-dialog .pixel-button { margin-top: .7rem; }
+#reveal {
+  width: min(97vw, 42rem);
+  max-width: none;
+  max-height: 96svh;
+  padding: clamp(.55rem, 2vw, 1.15rem);
+  overscroll-behavior: contain;
+}
 .close-reveal { position: absolute; right: .55rem; top: .55rem; font-size: 1.2rem; }
-#reveal-caption { color: var(--muted); padding-inline: 2rem; }
-#reveal-card, #wheel-roll-card { width: min(100%, clamp(150px, 42svh, 245px)); margin: .65rem auto; }
+#reveal-caption { display: grid; align-items: center; min-height: 2.75rem; color: var(--muted); padding-inline: 2.8rem; }
+#reveal-card { width: min(100%, clamp(19rem, 53svh, 34rem)); margin: .35rem auto .65rem; }
+#reveal-card .reward-art img { object-fit: contain; background: #211423; }
+#wheel-roll-card { width: min(100%, clamp(150px, 42svh, 245px)); margin: .65rem auto; }
 
 @media (max-width: 680px) {
   .rng-map { min-height: 390px; background-position: center; aspect-ratio: 1.05; }
