@@ -5,6 +5,8 @@ export const RARITIES = {
   rare: { name: 'Редкая', weight: 25, color: '#8ac8ff', duplicate: 40 },
   epic: { name: 'Эпическая', weight: 8, color: '#dca8ff', duplicate: 65 },
   legendary: { name: 'Легендарная', weight: 2, color: '#ffcf74', duplicate: 100 },
+  divine: { name: 'Божественная', weight: 0, color: '#fff0c2', duplicate: 0, sound: 'legendary' },
+  horror: { name: 'Ужас', weight: 0, color: '#ebd29c', duplicate: 0, sound: 'legendary' },
 };
 
 export const ALBUMS = [
@@ -75,15 +77,15 @@ export const REWARDS = [
   { id: 'winter-gift', title: 'Кирилл — праздничный сюрприз', rarity: 'rare', album: 'winter', image: 'assets/route/ozon-celebrate.webp' },
   { id: 'halloween-costumes', title: 'Серёжа и Кирилл — маскарад', rarity: 'common', album: 'halloween', image: 'assets/route/guap-costumes.webp' },
   { id: 'halloween-ghost', title: 'Диана — призрак столовой', rarity: 'uncommon', album: 'halloween', image: 'assets/route/history-cafeteria-apparition.webp' },
-  { id: 'halloween-dasha', title: 'Даша — босс химии', rarity: 'epic', album: 'halloween', image: 'assets/route/history-chemistry-dasha-boss.webp' },
+  { id: 'halloween-dasha', title: 'Даша — босс химии', rarity: 'epic', album: 'halloween', image: 'assets/route/history-chemistry-dasha-boss.webp', story: false },
   { id: 'school-diana', title: 'Диана — школьный портрет', rarity: 'common', album: 'school', image: 'assets/route/profile-school-diana-portrait.webp' },
   { id: 'school-kirill', title: 'Кирилл — урок математики', rarity: 'uncommon', album: 'school', image: 'assets/route/history-math-kirill.webp' },
   { id: 'school-dima', title: 'Дима у доски', rarity: 'rare', album: 'school', image: 'assets/route/history-math-dima-asks.webp' },
   { id: 'business-dima', title: 'Дима — деловая встреча', rarity: 'common', album: 'business', image: 'assets/route/blender-dima-calm.webp' },
   { id: 'business-stocks', title: 'Серёжа — биржевое закрытие', rarity: 'uncommon', album: 'business', image: 'assets/route/history-lunch-stocks-close.webp' },
   { id: 'business-nikita', title: 'Никита — мастерская', rarity: 'rare', album: 'business', image: 'assets/route/blender-nikita-workshop.webp' },
-  { id: 'wheel-universal', title: 'Универсальная карточка', rarity: 'epic', album: 'wheel', image: 'assets/route/history-card-aces.webp' },
-  { id: 'wheel-secret', title: 'Секрет колеса', rarity: 'legendary', album: 'wheel', image: 'assets/route/history-card-trump.webp' },
+  { id: 'wheel-universal', title: 'Универсальная карточка', rarity: 'epic', album: 'wheel', image: 'assets/route/history-card-aces.webp', exclusive: true },
+  { id: 'wheel-secret', title: 'Секрет колеса', rarity: 'legendary', album: 'wheel', image: 'assets/route/history-card-trump.webp', exclusive: true },
   { id: 'fuse-dawn', title: 'Диана и Серёжа — утро в городе', rarity: 'rare', album: 'fuse', image: 'assets/route/night-two-rooms.webp', fuse: ['diana', 'seryozha-sunrise'] },
   { id: 'fuse-studio', title: 'Дима и Никита — большая студия', rarity: 'epic', album: 'fuse', image: 'assets/route/blender-project-mixer.webp', fuse: ['dima', 'business-nikita'] },
   { id: 'fuse-throne', title: 'Кирилл — король маскарада', rarity: 'legendary', album: 'fuse', image: 'assets/route/guap-throne.webp', fuse: ['halloween-costumes', 'kirill-shadow'] },

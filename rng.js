@@ -1,6 +1,6 @@
 import {
   ALBUMS, MACHINES, MILESTONES, RARITIES, REWARDS, WHEEL_CARD_CHANCES, WHEEL_PRIZES,
-} from './rng-data.js?v=workshop';
+} from './rng-data.js?v=card-frames';
 
 const byId = (id) => document.getElementById(id);
 const format = new Intl.NumberFormat('ru-RU');
@@ -220,7 +220,7 @@ function machinePool(machine) {
   const groups = rarityOrder.map((rarity) => ({
     ...RARITIES[rarity],
     cards: cards.filter((card) => card.rarity === rarity),
-  })).filter((group) => group.cards.length > 0);
+  })).filter((group) => group.weight > 0 && group.cards.length > 0);
   const total = groups.reduce((sum, group) => sum + group.weight, 0);
   return groups.flatMap((group) => group.cards.map((card) => ({
     card, chance: group.weight / total / group.cards.length,
@@ -308,6 +308,52 @@ function grantMilestones(next) {
 const opening = byId('opening');
 let openingBatch;
 
+const rarityPips = {
+  common: '▪', uncommon: '▪▪', rare: '◆', epic: '✦', legendary: '★', divine: '☀', horror: '×',
+};
+
+function rewardFace(card, { revealed = true, named = revealed, lazy = false, bonus = 0 } = {}) {
+  const rarity = RARITIES[card.rarity];
+  const face = el('span', undefined, 'reward-face');
+  face.dataset.rarity = card.rarity;
+  face.style.setProperty('--rarity', rarity.color);
+  const header = el('span', undefined, 'reward-header');
+  if (revealed) {
+    const story = card.story ?? /^assets\/(route|dlc)\//.test(card.image);
+    if (story) {
+      face.classList.add('reward-story');
+      header.append(el('span', 'Story', 'reward-marker story-marker'));
+    }
+    if (card.exclusive) {
+      face.classList.add('reward-exclusive');
+      header.append(el('span', 'Exclusive', 'reward-marker exclusive-marker'));
+    }
+  }
+  if (!header.childElementCount) {
+    const pip = el('span', rarityPips[card.rarity], 'reward-pip');
+    pip.setAttribute('aria-hidden', 'true');
+    header.append(pip);
+  }
+
+  const art = el('span', undefined, 'reward-art');
+  if (revealed) {
+    const image = el('img');
+    image.src = card.image;
+    image.alt = '';
+    if (lazy) image.loading = 'lazy';
+    art.append(image);
+  } else {
+    art.append(el('span', 'Закрыто', 'card-silhouette'));
+  }
+  const caption = el('span', undefined, 'reward-caption');
+  if (named) caption.append(el('strong', card.title, 'reward-name'), el('small', rarity.name, 'reward-rarity'));
+  if (bonus) caption.append(el('small', `+${coins(bonus)} монет`, 'reward-bonus'));
+  const footer = el('span', undefined, 'reward-footer');
+  footer.setAttribute('aria-hidden', 'true');
+  face.append(header, art, caption, footer);
+  return face;
+}
+
 function pullTile(pull) {
   const button = el('button', undefined, 'pull-tile phase-capsule');
   button.type = 'button';
@@ -322,11 +368,7 @@ function pullTile(pull) {
   const back = el('span', undefined, 'pull-back');
   back.append(el('span', '◆'), el('span', 'Minigames'));
   const face = el('span', undefined, 'pull-face');
-  const image = el('img');
-  image.src = pull.card.image;
-  image.alt = '';
-  face.append(image, el('strong', pull.card.title));
-  if (pull.duplicate) face.append(el('small', `+${coins(pull.bonus)} монет`));
+  face.append(rewardFace(pull.card, { bonus: pull.bonus }));
   card.append(back, face);
   button.append(capsule, burst, card);
   return button;
@@ -385,7 +427,7 @@ async function flipPulls(batch, pulls) {
     if (!opening.open || openingBatch !== batch) return;
     setPullPhase(pull, 'face');
     pull.tile.setAttribute('aria-label', pull.card.title);
-    if (!skip) playSound(pull.duplicate ? 'common' : pull.card.rarity);
+    if (!skip) playSound(pull.duplicate ? 'common' : (RARITIES[pull.card.rarity].sound ?? pull.card.rarity));
     if (pull.bonus) playSound('currency');
     if (!pull.duplicate && !skip) await showCard(pull.card, pull.tile, true, false);
   }
@@ -497,12 +539,9 @@ let revealTrigger;
 
 function showCard(card, trigger, discovered = false, sound = true) {
   revealTrigger = trigger;
-  const rarity = RARITIES[card.rarity];
-  byId('reveal-title').textContent = card.title;
-  byId('reveal-image').src = card.image;
-  byId('reveal-image').alt = card.title;
-  byId('reveal-rarity').textContent = rarity.name;
-  byId('reveal-rarity').style.color = rarity.color;
+  const face = rewardFace(card);
+  face.querySelector('.reward-name').id = 'reveal-title';
+  byId('reveal-card').replaceChildren(face);
   byId('reveal-caption').textContent = discovered
     ? 'Новая карточка'
     : ALBUMS.find((album) => album.id === card.album).title;
@@ -525,7 +564,7 @@ function showCard(card, trigger, discovered = false, sound = true) {
   }
   reveal.showModal();
   byId('next-reveal').focus();
-  if (discovered && sound) playSound(card.rarity);
+  if (discovered && sound) playSound(RARITIES[card.rarity].sound ?? card.rarity);
   return new Promise((resolve) => reveal.addEventListener('close', resolve, { once: true }));
 }
 
@@ -550,23 +589,15 @@ byId('rarity-filter').addEventListener('change', renderAlbums);
 function albumCard(card, owned, preview = true) {
   const visible = owned || (preview && adminMode);
   const tile = el(visible ? 'button' : 'div', undefined, 'album-card');
-  tile.style.setProperty('--rarity', RARITIES[card.rarity].color);
   if (visible) {
     tile.type = 'button';
-    const image = el('img');
-    image.src = card.image;
-    image.alt = '';
-    image.loading = 'lazy';
-    tile.append(image);
     if (preview) tile.addEventListener('click', () => showCard(card, tile));
   } else {
-    const silhouette = el('span', 'Закрыто', 'card-silhouette');
     tile.classList.add('is-locked');
-    tile.append(silhouette);
   }
-  if (visible || (!card.fuse && card.album !== 'wheel')) {
-    tile.append(el('strong', card.title), el('small', RARITIES[card.rarity].name));
-  }
+  tile.append(rewardFace(card, {
+    revealed: visible, named: visible || (!card.fuse && card.album !== 'wheel'), lazy: true,
+  }));
   return tile;
 }
 
@@ -1042,14 +1073,7 @@ function payWheelPrize(next, prize, card) {
 }
 
 function showRollingCard(card, visible = false) {
-  const slot = byId('wheel-roll-card');
-  slot.style.setProperty('--rarity', RARITIES[card.rarity].color);
-  const art = visible ? el('img') : el('span', '✦', 'card-silhouette');
-  if (visible) {
-    art.src = card.image;
-    art.alt = '';
-  }
-  slot.replaceChildren(art);
+  byId('wheel-roll-card').replaceChildren(rewardFace(card, { revealed: visible }));
 }
 
 async function rollWheelCard(reward, revision) {

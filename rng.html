@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#0c0b16">
   <title>RNG · Minigames</title>
   <link rel="stylesheet" href="style.css?v=math-lesson">
-  <link rel="stylesheet" href="rng.css?v=workshop">
+  <link rel="stylesheet" href="rng.css?v=card-frames">
   <script src="story.js?v=school-intermediate-scenes" defer></script>
   <script src="access-code.js" defer></script>
-  <script type="module" src="rng.js?v=workshop"></script>
+  <script type="module" src="rng.js?v=card-frames"></script>
 </head>
 <body class="rng">
   <main class="rng-shell">
@@ -197,9 +197,7 @@
   <dialog class="rng-dialog" id="reveal" aria-labelledby="reveal-title">
     <button class="rng-button close-reveal" id="close-reveal" type="button" aria-label="Закрыть">×</button>
     <p id="reveal-caption"></p>
-    <h2 id="reveal-title"></h2>
-    <img id="reveal-image" alt="">
-    <p id="reveal-rarity"></p>
+    <div id="reveal-card"></div>
     <p id="reveal-count"></p>
     <div id="reveal-recipe" class="reveal-recipe" hidden></div>
     <button class="pixel-button" id="next-reveal" type="button">Готово</button>
