@@ -1,6 +1,6 @@
 import {
   ALBUMS, MACHINES, MILESTONES, RARITIES, REWARDS, WHEEL_CARD_CHANCES, WHEEL_PRIZES,
-} from './rng-data.js?v=card-frames';
+} from './rng-data.js?v=story-cards';
 
 const byId = (id) => document.getElementById(id);
 const format = new Intl.NumberFormat('ru-RU');
@@ -215,8 +215,12 @@ window.addEventListener('storage', (event) => {
 let machineIndex = 0;
 let buying = false;
 
+function isMachineCard(card, machine) {
+  return !card.fuse && !card.pendingRecipe && machine.albums.includes(card.album);
+}
+
 function machinePool(machine) {
-  const cards = REWARDS.filter((card) => !card.fuse && machine.albums.includes(card.album));
+  const cards = REWARDS.filter((card) => isMachineCard(card, machine));
   const groups = rarityOrder.map((rarity) => ({
     ...RARITIES[rarity],
     cards: cards.filter((card) => card.rarity === rarity),
@@ -291,7 +295,7 @@ function collectCard(collection, id) {
 function grantMilestones(next) {
   const grants = [];
   for (const album of ALBUMS) {
-    const cards = REWARDS.filter((card) => card.album === album.id);
+    const cards = REWARDS.filter((card) => card.album === album.id && !card.pendingRecipe);
     if (!cards.length) continue;
     const completion = cards.filter((card) => next.collection.owned.includes(card.id)).length / cards.length;
     for (const { percent, coins: base } of MILESTONES) {
@@ -340,6 +344,8 @@ function rewardFace(card, { revealed = true, named = revealed, lazy = false, bon
     const image = el('img');
     image.src = card.image;
     image.alt = '';
+    if (card.artPosition) image.style.objectPosition = card.artPosition;
+    if (card.fullArt) image.classList.add('reward-art-full');
     if (lazy) image.loading = 'lazy';
     art.append(image);
   } else {
@@ -615,16 +621,17 @@ function renderAlbums() {
     const visible = all.filter((card) => (!rarity || card.rarity === rarity) && normalize(card.title).includes(query));
     if (!visible.length) continue;
 
-    const acquired = all.filter((card) => owned.has(card.id)).length;
-    const percent = Math.floor(acquired / all.length * 100);
+    const obtainable = all.filter((card) => !card.pendingRecipe);
+    const acquired = obtainable.filter((card) => owned.has(card.id)).length;
+    const percent = obtainable.length ? Math.floor(acquired / obtainable.length * 100) : 0;
     const panel = el('article', undefined, 'rng-panel album');
     const heading = el('div', undefined, 'album-heading');
     const progress = el('progress');
-    progress.max = all.length;
+    progress.max = obtainable.length || 1;
     progress.value = acquired;
     progress.setAttribute('aria-label', album.title);
     const receivedInAlbum = all.reduce((sum, card) => sum + (state.collection.copies[card.id]?.received ?? 0), 0);
-    heading.append(el('h2', album.title), el('span', `${acquired}/${all.length} · ${percent}% · получено ${coins(receivedInAlbum)}`));
+    heading.append(el('h2', album.title), el('span', `${acquired}/${obtainable.length} · ${percent}% · получено ${coins(receivedInAlbum)}`));
     const milestones = el('ul', undefined, 'milestones');
     for (const milestone of MILESTONES) {
       const claimed = state.collection.claimed.includes(album.id + ':' + milestone.percent);
@@ -702,7 +709,7 @@ function renderFuseSelection() {
       tile.setAttribute('aria-pressed', tile.dataset.card === id);
     }
   }
-  byId('combine').disabled = fusing || !fuseSelection.left || !fuseSelection.right;
+  byId('combine').disabled = !fuseCards.length || fusing || !fuseSelection.left || !fuseSelection.right;
 }
 
 function hintCandidates(collection) {
@@ -755,6 +762,8 @@ function touchFuseHandle(card, side) {
 }
 
 function renderFuse() {
+  byId('fuse-empty').hidden = fuseCards.length > 0;
+  byId('fuse-recipe-panel').hidden = !fuseCards.length;
   const ownedIds = new Set(state.collection.owned);
   const ordered = [...REWARDS].sort((a, b) => Number(ownedIds.has(b.id)) - Number(ownedIds.has(a.id)));
   for (const side of ['left', 'right']) {
@@ -786,8 +795,8 @@ function renderFuse() {
   byId('fuse-hints').replaceChildren(...hints.map((card) =>
     el('li', card.fuse.map((id) => cardsById.get(id).title).join(' + '))));
   byId('fuse-hints').hidden = hints.length === 0;
-  const price = hintPrice(collection);
   const available = hintCandidates(collection).length > 0;
+  const price = available ? hintPrice(collection) : 0;
   const hint = byId('fuse-hint');
   hint.disabled = hinting || !available || !canAfford(wallet, price);
   hint.textContent = available ? `💡 Подсказка · ${coins(price)} монет` : '💡 Больше нет подсказок';
@@ -1278,7 +1287,7 @@ function addTestOption(id, value, label) {
   byId(id).append(option);
 }
 
-const machineCards = REWARDS.filter(({ album }) => MACHINES.some(({ albums }) => albums.includes(album)));
+const machineCards = REWARDS.filter((card) => MACHINES.some((machine) => isMachineCard(card, machine)));
 for (const { id, title } of REWARDS) addTestOption('admin-card', id, title);
 for (const { id, title } of machineCards) addTestOption('admin-gacha', id, title);
 for (const { id, label } of WHEEL_PRIZES) addTestOption('admin-wheel', id, label);

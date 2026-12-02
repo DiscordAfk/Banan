@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#0c0b16">
   <title>RNG · Minigames</title>
   <link rel="stylesheet" href="style.css?v=math-lesson">
-  <link rel="stylesheet" href="rng.css?v=card-frames">
+  <link rel="stylesheet" href="rng.css?v=story-cards">
   <script src="story.js?v=school-intermediate-scenes" defer></script>
   <script src="access-code.js" defer></script>
-  <script type="module" src="rng.js?v=card-frames"></script>
+  <script type="module" src="rng.js?v=story-cards"></script>
 </head>
 <body class="rng">
   <main class="rng-shell">
@@ -130,8 +130,9 @@
         </div>
         <p id="fuse-status" class="rng-status" role="status"></p>
       </div>
-      <div class="rng-panel">
-        <div class="fuse-heading"><h2>Эксклюзивы Fuse</h2><button class="rng-button" type="button" id="fuse-hint"></button></div>
+      <p class="rng-status" id="fuse-empty" hidden>Рецепты слияния пока не добавлены.</p>
+      <div class="rng-panel" id="fuse-recipe-panel">
+        <div class="fuse-heading"><h2>Рецепты слияния</h2><button class="rng-button" type="button" id="fuse-hint"></button></div>
         <p id="fuse-hint-status" role="status"></p>
         <ul id="fuse-hints" hidden></ul>
         <div id="fuse-recipes" class="album-grid"></div>
