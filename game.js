@@ -830,7 +830,8 @@ function addChoice(label, onClick) {
   button.className = 'choice';
   button.type = 'button';
   button.textContent = label;
-  button.addEventListener('click', () => onClick(button));
+  button.disabled = !onClick;
+  if (onClick) button.addEventListener('click', () => onClick(button));
   choices.append(button);
 }
 
@@ -1798,8 +1799,8 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   else if (choices.parentElement !== dialogue) dialogue.insertBefore(choices, answerFeedback);
   choices.replaceChildren();
   for (const [label, next] of scene.options ?? []) {
-    addChoice(label, () => goToScene(next));
-    preloadScene(next);
+    addChoice(label, next ? () => goToScene(next) : undefined);
+    if (next) preloadScene(next);
   }
   if (scene.next) preloadScene(scene.next);
   choices.hidden = !scene.options && !scene.quiz;
