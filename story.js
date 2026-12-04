@@ -18,7 +18,9 @@ const newDay = { id: 'new-day', title: 'Новый день', art: 'blender-neva
 const secondSpaceTrip = { id: 'second-space-trip', title: 'Отправлен в космос во второй раз', art: 'night-museum-space', fullArt: true, showOnScene: true };
 const firstPersonLegend = { id: 'first-person-legend', title: 'Легенда о первом человеке', art: 'church-seal', fullArt: true, showOnScene: true };
 const hoiInfluence = { id: 'hoi-influence', title: 'Влияние хойки', art: 'history-cafeteria-hoi-award', fullArt: true, showOnScene: true };
-const achievements = [backInTime, pokerBeginner, ozonDeltarune, ozonCrossroads, ozonDoubt, newDay, secondSpaceTrip, firstPersonLegend, hoiInfluence];
+const secretSuccubi = { id: 'secret-succubi', title: 'Рядовые Сукубы', art: 'history-lunch-secret-light', fullArt: true, showOnScene: true };
+const secretHeavyArtillery = { id: 'secret-heavy-artillery', title: 'Сукубы:Тяжёлая артиллерия', art: 'history-lunch-secret-teachers', fullArt: true, showOnScene: true };
+const achievements = [backInTime, pokerBeginner, ozonDeltarune, ozonCrossroads, ozonDoubt, newDay, secondSpaceTrip, firstPersonLegend, hoiInfluence, secretSuccubi, secretHeavyArtillery];
 
 const characters = {
   seryozha: { name: 'Серёжа', art: 'profile-seryozha', keyword: 'Экспонат', description: 'Главный герой, студент ГУАП. Любит компьютерные игры, среди которых War Thunder, Hearts of Iron IV (HOI4), Hollow Knight, Hollow Knight: Silksong, Rain World и Factorio. Интересуется 3D-моделированием в Blender. Пока сам не понимает, ищет ли девушку. Подрабатывает установкой дверей.' },
@@ -38,6 +40,11 @@ const characters = {
   yana: { name: 'Яна', art: 'profile-yana', keyword: 'Формы', description: 'Одноклассница Серёжи с 5-го по 11-й класс. Серёже нравится её фигура. Яна заинтересовалась покером благодаря ему. Парня у неё, кажется, нет.' },
   liza: { name: 'Лиза', art: 'profile-liza-refined', keyword: 'Неизвестная', description: 'Одноклассница Серёжи с 10-го по 11-й класс. Они почти не пересекались и не общались. Лиза редко бывает в школе, и больше Серёжа о ней ничего не знает.' },
   nastya: { name: 'Настя', art: 'profile-nastya', keyword: 'Нормальная (пока что)', description: 'Одноклассница Серёжи с 10-го по 11-й класс. Пока кажется обычной отличницей, которая помогает с учёбой. Но вскоре она раскроется совсем иначе. А именно… ???????' },
+  nastyaZheleboglo: { name: 'Настя Желебогло', art: 'profile-nastya-zheleboglo', keyword: 'Токсичная', description: 'Одноклассница Серёжи с 10-го по 11-й класс и лучшая подруга Даши. Всегда была злая по отношению к Серёже.' },
+  veronika: { name: 'Вероника', art: 'profile-veronika' },
+  violetta: { name: 'Виолетта', art: 'profile-violetta' },
+  unknownClassmateOne: { name: 'Неопознанная одноклассница #1', art: 'profile-unknown-classmate-one', keyword: 'Жирная', description: 'Жирная.' },
+  unknownClassmateTwo: { name: 'Неопознанная одноклассница #2', art: 'profile-unknown-classmate-two', keyword: 'Узбечка', description: 'Узбечка.' },
   dasha: { name: 'Даша', art: 'profile-dasha-original-style', keyword: 'Водородная бомба', description: 'Одноклассница Серёжи с 10-го по 11-й класс. Сложно сказать что-то о точке, возле которой искажаются сами материя и время. Даже чёрная дыра TON 618 не могла бы похвастаться такими искажениями реальности.' },
   drocheslav: { name: 'Дрочеслав', art: 'profile-drocheslav', keyword: 'Мускулы', description: 'Любовник Кирилла № 1. Учится с ним в первом институте ГУАПа.' },
   yamopolk: { name: 'Ямополк', art: 'profile-yamopolk', keyword: 'Растительность', description: 'Любовник Кирилла № 2. Учится с ним в первом институте ГУАПа. Его растительность на голове невероятно привлекательна для нашего юного Кирилла. Никто не в силах перед ней устоять.' },
@@ -46,6 +53,7 @@ const characters = {
   valera: { name: 'Валера', art: 'profile-valera', keyword: 'Спасшийся', description: 'Бомж. Познакомился с Никитой, когда тот бродил по мусоркам Петербурга в поисках скрапа. С тех пор ходят за скрапом вместе. У мусорки рядом с домом Никиты они вдвоём построили Валере небольшое жилище. У Валеры есть деньги и место в общежитии Аграрного вуза, но его поселили с той самой Настей. Возвращаться он не осмеливается, поэтому живёт на мусорках Петербурга.' },
   vika: { name: 'Вика', art: 'profile-vika', keyword: 'Под прицелом', description: 'Одноклассница Серёжи с 5-го по 11-й класс и лучшая подруга Яны. Носит очки и разбирается в химии. Вова шиперит её с Кириллом с тех пор, как их посадили за одну парту. Они давно пересели, а Вова всё продолжает.' },
   chemistryTeacher: { name: 'Химичка', art: 'profile-chemistry-teacher', keyword: 'Мразь', description: 'Она вроде бы и мразь, а вроде не прям противная. Хотя нет, она мразь.' },
+  informaticsTeacher: { name: 'Ирина Анатольевна', art: 'profile-informatics-teacher', keyword: 'Покер', description: 'Добрая душа, покер.' },
   mathTeacher: { name: 'Математичка', art: 'profile-math-teacher', keyword: 'Среднячок', description: 'Иногда ведёт себя достойно, иногда злится.' },
   biologyTeacher: { name: 'Биологичка', art: 'profile-biology-teacher', keyword: 'Юморист', description: 'В целом вайбовая, добрая, шутливая.' },
   russianTeacher: { name: 'Руссичка', art: 'profile-russian-teacher', keyword: 'Добрая', description: 'В целом ничего плохого сказать не могу. Ко всем доброжелательна, искренне желала добра.' },
@@ -1002,6 +1010,8 @@ const endings = [
   { id: 'time-loop', number: 2, title: 'Конец или нет?!...', art: 'phone-loop', branch: 'home-phone', audio: 'assets/rewards/ending-2.mp3' },
   { id: 'present', number: 3, title: 'Достигнуто настоящее', art: 'shift-present', branch: 'shift-rise', audio: 'assets/rewards/ending-3.mp3' },
   { id: 'first-step', number: 4, title: 'Начало положено...', art: 'diana-smiles', branch: 'home-phone', audio: 'assets/rewards/ending-4.mp3', intermediate: true },
+  { id: 'tier-list-closed', number: 5, title: 'Тир-лист закрыт', art: 'history-lunch-after-light', branch: 'history-cafeteria', audio: 'assets/rewards/ending-5.mp3' },
+  { id: 'debts-closed', number: 6, title: 'Долги закрыты', art: 'history-lunch-after-hard', branch: 'history-cafeteria', audio: 'assets/rewards/ending-6.mp3' },
 ];
 
 const phoneRounds = [
@@ -1467,6 +1477,12 @@ const cafeteriaGuests = {
   gagarinova: { joins: true, line: 'Лиза не сводит с меня глаз и улыбается. «Да, милый. С тобой хоть на край света».', aside: 'Говнюк. Даже не посмотрел в мою сторону.' },
 };
 
+const secretFinalBlackout = {
+  title: 'За занавесом', blackout: true,
+  line: 'В темноте за занавесом щёлкает сценический реквизит.',
+  sound: 'assets/route/whip-whip.mp3',
+};
+
 const schoolLunch = [
   { id: 'history-chemistry-practice', title: 'Урок с заменой', art: 'history-lunch-experiment', line: 'Дрочеслав спрашивает, какой раствор поменяет цвет первым. Полкласса сразу тянет руки. Ямополк раздаёт очки и зовёт ребят к столу, а Филипп рисует на доске схему опыта. Скоро даже с задних парт слышно, как спорят о результатах.' },
   { id: 'history-chemistry-bell', title: 'Звонок', art: 'history-lunch-chemistry-bell', sound: 'assets/route/history-school-bell.mp3', line: 'Звенит звонок. Мы высыпаем в коридор, и все наперебой обсуждают, как круто прошёл урок с заменой. Кто-то уже спрашивает, будут ли они вести следующий.' },
@@ -1487,9 +1503,65 @@ const schoolLunch = [
   { id: 'history-cafeteria-cake-rescue', title: 'Вытащили', art: 'history-lunch-cake-rescue', line: 'Я не могу отдышаться. Никита хватает меня под руки, Дима подхватывает с другой стороны. Когда они меня вытаскивают, ни Даши, ни торта за столом уже нет.', next: 'history-cafeteria-mixed' },
   { id: 'history-cafeteria-secret', title: 'Приоткрытая дверь', art: 'history-lunch-secret-interior', line: 'Оставляю Диму и Никиту у входа. Захожу один. Под красными лампами видны кровать, серые шторы, зеркало и чёрный диван. Мне становится не по себе. Это что, БДСМ-комната? Прямо передо мной стоят деревянные колодки.', next: 'history-cafeteria-secret-stocks' },
   { id: 'history-cafeteria-secret-stocks', title: 'Колодки', art: 'history-lunch-stocks-close', alt: 'Серёжа пытается вытащить руки из захлопнувшихся деревянных колодок.', line: 'Из любопытства просовываю голову и руки в отверстия. Верхняя планка падает. Щёлкает защёлка. Пробую выпрямиться, но застрял. За спиной хлопает дверь. Повернуть голову не получается.', next: 'history-cafeteria-secret-nika' },
-  { id: 'history-cafeteria-secret-nika', title: 'Кто там?', art: 'history-lunch-secret-portraits-approved', alt: 'Серёжа застрял в деревянных колодках. За его спиной под красным прожектором стоит Ника с плёткой.', lunchReveal: true, meet: ['nika'], sound: 'assets/route/history-card-slam.mp3', line: 'Позади меня загорается красный прожектор. Силуэт выходит из тени. Это Ника с плёткой. Она улыбается и тихо, с издёвкой, говорит: «Ну что, Серёжа, ты там поиграть хотел? Сейчас поиграем». С последним словом Ника щёлкает плёткой по полу.', next: 'history-cafeteria-secret-friends' },
+  { id: 'history-cafeteria-secret-nika', title: 'Кто там?', art: 'history-lunch-secret-nika-original-angle', alt: 'Крупный план Серёжи у деревянных колодок. Под красным прожектором стоит Ника с плёткой в руке.', lunchReveal: true, meet: ['nika'], sound: 'assets/route/history-card-slam.mp3', line: 'Позади меня загорается красный прожектор. Силуэт выходит из тени. Это Ника с плёткой. Она улыбается и тихо, с издёвкой, говорит: «Ну что, Серёжа, ты там поиграть хотел? Сейчас поиграем». С последним словом Ника щёлкает плёткой по полу.', next: 'history-cafeteria-secret-friends' },
   { id: 'history-cafeteria-secret-friends', title: 'Тем временем у входа', art: 'history-lunch-secret-friends', speaker: 'Дима', line: 'Мы с Никитой видим, как девушка в красном костюме заходит следом и захлопывает дверь. Мы испуганно переглядываемся. Мне показалось, или это была Ника? Не, вряд ли.', next: 'history-cafeteria-secret-audio' },
-  { id: 'history-cafeteria-secret-audio', title: 'Звуки в комнате', blackout: true, sound: 'assets/route/whip-whip.mp3', waitForSound: true, next: 'history-cafeteria-secret-soon' },
+  { id: 'history-cafeteria-secret-audio', title: 'Звуки в комнате', blackout: true, sound: 'assets/route/whip-whip.mp3', next: 'history-cafeteria-secret-mode' },
+  {
+    id: 'history-cafeteria-secret-mode', title: 'Выбор сложности', art: 'history-lunch-secret-mode',
+    alt: 'Ника разговаривает с Серёжей. Деревянные колодки за ними открыты и пусты.',
+    line: 'Ника откидывает верхнюю планку и показывает, как реквизит щёлкает о пол. Я выпрямляюсь и смахиваю слезу. Руки ещё дрожат, а она уже улыбается: «Ну что, продолжим на лёгком режиме или на харде?»',
+    options: [['Лёгкий режим', 'history-cafeteria-secret-cast'], ['Хард', 'history-cafeteria-secret-teachers']],
+  },
+  {
+    id: 'history-cafeteria-secret-cast', title: 'С Аней или без?', art: 'history-lunch-secret-mode', speaker: 'Ника',
+    line: '«Лёгкий, так лёгкий. Аню тоже позовём?»',
+    options: [['С Аней', 'history-cafeteria-secret-with-anya'], ['Без Ани', 'history-cafeteria-secret-without-anya']],
+  },
+  {
+    id: 'history-cafeteria-secret-teachers', title: 'Закрывать долги', art: 'history-lunch-secret-teachers',
+    alt: 'Четыре учительницы в дверях. Чёрная плашка закрывает костюмы, видны лица, туфли и сценический реквизит.',
+    achievement: secretHeavyArtillery.id,
+    meet: ['chemistryTeacher', 'mathTeacher', 'russianTeacher', 'biologyTeacher'],
+    line: 'В дверях появляются Химичка, Математичка, Руссичка и Биологичка. У каждой по петле сценического шнура, а костюмы закрывает чёрная плашка. Они говорят хором: «Ну что, Серёжа, прогуливать любишь? Пришло время закрывать долги». Ника гасит свет.',
+    next: 'history-cafeteria-secret-final-audio-hard',
+  },
+  {
+    id: 'history-cafeteria-secret-without-anya', title: 'Тир-лист', art: 'history-lunch-secret-light',
+    alt: 'Ника, Яна, Диана, Лиза Гагаринова и Вика стоят в дверях в разноцветных сценических костюмах с рогами и высокими сапогами.',
+    achievement: secretSuccubi.id,
+    meet: ['yana', 'schoolDiana', 'gagarinova', 'vika'],
+    line: 'Заходят Яна, Диана, Лиза Гагаринова и Вика. Ника встаёт рядом с ними. Костюмы одного фасона, у каждой свой цвет. В глазах у всех пятерых отражаются красные огни. «Ну что, Серёжа, тир-лист там составлял? Пришло время расплаты». В этот момент гаснет свет.',
+    next: 'history-cafeteria-secret-final-audio',
+  },
+  {
+    id: 'history-cafeteria-secret-with-anya', title: 'Тир-лист', art: 'history-lunch-secret-light-anya',
+    alt: 'Ника, Яна, Диана, Лиза Гагаринова, Вика и Аня стоят в дверях в разноцветных сценических костюмах с рогами и высокими сапогами.',
+    achievement: secretSuccubi.id,
+    meet: ['yana', 'schoolDiana', 'gagarinova', 'vika', 'anya'],
+    line: 'Заходят Яна, Диана, Лиза Гагаринова, Вика и Аня. Ника встаёт рядом с ними. Костюмы одного фасона, у каждой свой цвет. В глазах у всех шестерых отражаются красные огни. «Ну что, Серёжа, тир-лист там составлял? Пришло время расплаты». В этот момент гаснет свет.',
+    next: 'history-cafeteria-secret-final-audio-anya',
+  },
+  { id: 'history-cafeteria-secret-final-audio', ...secretFinalBlackout, next: 'history-cafeteria-secret-ending-light' },
+  { id: 'history-cafeteria-secret-final-audio-anya', ...secretFinalBlackout, next: 'history-cafeteria-secret-ending-anya' },
+  { id: 'history-cafeteria-secret-final-audio-hard', ...secretFinalBlackout, next: 'history-cafeteria-secret-ending-hard' },
+  {
+    id: 'history-cafeteria-secret-ending-light', title: 'После представления', art: 'history-lunch-after-light',
+    alt: 'Серёжа вытирает слезу, сидя на стуле. Вика убирает реквизит, остальные стоят рядом.',
+    line: 'Свет включается. Я сажусь на стул и вытираю слёзы. Вика кладёт реквизит на стол. Яна спрашивает: «Ну что, пересмотришь тир-лист?» Я киваю, а потом не выдерживаю и смеюсь.',
+    ending: 'tier-list-closed', endCard: 'Тир-лист закрыт', endCardLang: 'ru',
+  },
+  {
+    id: 'history-cafeteria-secret-ending-anya', title: 'После представления', art: 'history-lunch-after-light-anya',
+    alt: 'Серёжа вытирает слезу, сидя на стуле. Аня протягивает ему стакан воды.',
+    line: 'Свет включается. Я сажусь на стул и вытираю слёзы. Аня протягивает стакан воды: «Держи. А тир-лист можешь переписать завтра». Остальные смеются. Через секунду я смеюсь вместе с ними.',
+    ending: 'tier-list-closed', endCard: 'Тир-лист закрыт', endCardLang: 'ru',
+  },
+  {
+    id: 'history-cafeteria-secret-ending-hard', title: 'После репетиции', art: 'history-lunch-after-hard',
+    alt: 'Учительницы успокаивают Серёжу. Он сидит на стуле и вытирает слёзы.',
+    line: 'Свет включается, а у меня всё ещё дрожат руки. Я сажусь. Руссичка протягивает мне салфетку. Остальные ждут, пока я приду в себя. «Всё, спектакль окончен. Долги закрыли», — говорит она. Я выдыхаю.',
+    ending: 'debts-closed', endCard: 'Долги закрыты', endCardLang: 'ru',
+  },
   { id: 'history-cafeteria-secret-soon', title: 'Soon ...', onlyEndCard: true, endCard: 'Soon ...' },
   { id: 'history-cafeteria-dismiss', title: 'В другой раз', art: 'history-lunch-farewell', line: '', lunchDismissal: true, next: 'history-golf-plan' },
   { id: 'history-golf-plan', title: 'Ну что, тогда гольф?', art: 'history-lunch-golf-door', speaker: 'Никита', line: '«Ну что, тогда гольф?» Мы с Димой пожимаем плечами. Идём втроём в кабинет информатики и пробираемся в коморку.', next: 'history-golf-normal' },
@@ -1497,10 +1569,222 @@ const schoolLunch = [
   { id: 'history-golf-blind', title: 'Вслепую', art: 'history-lunch-golf-blind', line: 'Никита видит экран. Я стою сбоку с беспроводной мышкой и целюсь по его подсказкам. Потом меняемся с Димой. За несколько попыток мы даже случайно попадаем в лунку.', next: 'history-golf-relay' },
   { id: 'history-golf-relay', title: 'Через коморку', art: 'history-lunch-golf-relay', line: 'Никита остаётся с ноутбуком. Я сажусь у раковины, а Дима с мышкой — за партой в классе. Никита видит только меня, Дима тоже. Никита подсказывает голосом, а я передаю Диме направление жестами.', next: 'history-golf-left' },
   { id: 'history-golf-left', title: 'Чуть левее', art: 'history-lunch-golf-left', line: 'Дима чуть двигает мышкой, смотрит на меня: «Так?» Поворачиваюсь к Никите: «Так?» Никита прищуривается: «Чуть левее». Так и играем до звонка.', next: 'history-golf-bell' },
-  { id: 'history-golf-bell', title: 'Урок за дверью', art: 'history-lunch-golf-bell', sound: 'assets/route/history-school-bell.mp3', line: 'Ирина Анатольевна закрывает нас в коморке и начинает урок у другого класса. Сворачиваем гольф. Теперь надо тихо выбраться отсюда и попасть на свой урок.', next: 'history-lunch-class' },
+  { id: 'history-golf-bell', title: 'Урок за дверью', art: 'history-lunch-golf-informatics', alt: 'Ирина Анатольевна в бирюзовом свитере ведёт урок за дверью коморки.', meet: ['informaticsTeacher'], sound: 'assets/route/history-school-bell.mp3', line: 'Ирина Анатольевна закрывает нас в коморке и начинает урок у другого класса. Сворачиваем гольф. Теперь надо тихо выбраться отсюда и попасть на свой урок.', next: 'history-lunch-class' },
   { id: 'history-lunch-poker', title: 'Покер в коморке', art: 'history-lunch-poker-board', lunchPoker: 'deal', line: 'Заходим в коморку Ирины Анатольевны. На стол ложатся карты и фишки.', next: 'history-lunch-poker-win' },
   { id: 'history-lunch-poker-win', title: 'Опять Никита', art: 'history-lunch-poker-finish', timeBadge: 'Чуть позже', lunchPoker: 'win', line: 'Никита победно сгребает фишки. Мы дружно вздыхаем. В этот раз даже никто не удивлён.', next: 'history-lunch-class' },
-  { id: 'history-lunch-class', title: 'На урок', art: 'history-lunch-to-class', line: 'Тихонько выходим в коридор и идём на урок.', next: 'history-lunch-soon' },
+  { id: 'history-lunch-class', title: 'На урок', art: 'history-lunch-to-class', line: 'Мы с Никитой и Димой тихонько выходим в коридор и идём на математику.', next: 'history-math-seats' },
+  {
+    id: 'history-math-seats', title: 'Ряд у двери', art: 'history-math-seats',
+    alt: 'Три ряда школьных парт. Дима сидит впереди Серёжи и Никиты в ряду у двери.',
+    line: 'В классе три ряда парт. Садимся в ряд у двери. Дима занимает левое место за третьей партой. Я сажусь слева за четвёртой, Никита — справа.',
+    next: 'history-math-shoulders',
+  },
+  {
+    id: 'history-math-shoulders', title: 'Со спины', art: 'history-math-shoulders',
+    alt: 'Чёрные руки из-за спины касаются плеч Серёжи и Никиты.',
+    line: 'Только успеваем сесть, как нас с Никитой трогают за плечи.',
+    next: 'history-math-silhouettes',
+  },
+  {
+    id: 'history-math-silhouettes', title: 'Кто там?', art: 'history-math-silhouettes',
+    alt: 'За последней партой сидят два чёрных силуэта, один широкий, другой узкий.',
+    meet: ['unknownClassmateTwo', 'unknownClassmateOne'],
+    line: 'Оборачиваемся. За нами сидят две одноклассницы, но видны только чёрные силуэты, как будто глюк. Худенькая, #2: «Говорит что-то на узбекском». Та, что потолще, #1: «Говорит что-то на жирном».',
+    next: 'history-math-empty-desks',
+  },
+  {
+    id: 'history-math-empty-desks', title: 'Испарились', art: 'history-math-empty-desks',
+    alt: 'Серёжа и Никита смотрят на пустые места, где только что были силуэты.',
+    line: 'Мы с Никитой недоверчиво переглядываемся и снова смотрим назад. За партой уже пусто. Переглядываемся ещё раз, пожимаем плечами и поворачиваемся к Диме.',
+    next: 'history-math-first-bell',
+  },
+  {
+    id: 'history-math-first-bell', title: 'Первый звонок', art: 'history-math-dima-asks',
+    alt: 'Дима повернулся к друзьям и смотрит на пустое место Кирилла.',
+    sound: 'assets/route/history-school-bell.mp3',
+    line: 'Болтаем втроём до звонка. Едва он стихает, Дима спрашивает: «А где Кирилл?»',
+    next: 'history-math-kirill',
+  },
+  {
+    id: 'history-math-kirill', title: 'Да так… ничего', art: 'history-math-kirill',
+    alt: 'Кирилл, согнувшись, хромает к своей парте.',
+    line: 'Дима ещё не договорил, а Кирилл уже в дверях. Хромает, согнулся как старик и держится за зад. На наше «Что случилось?» цедит сквозь зубы: «Да так… ничего».',
+    next: 'history-math-kirill-sits',
+  },
+  {
+    id: 'history-math-kirill-sits', title: 'Ай!', art: 'history-math-kirill-sits',
+    alt: 'Кирилл осторожно садится и морщится. Друзья переглядываются.',
+    line: 'Кирилл садится и тут же вскрикивает: «Ай! Что-то побаливает сзади». Мы втроём смотрим на него с подозрением.',
+    next: 'history-math-second-bell',
+  },
+  {
+    id: 'history-math-second-bell', title: 'Второй звонок', art: 'history-math-teacher-enters',
+    alt: 'Математичка торопливо входит в класс с журналом.',
+    meet: ['mathTeacher'], sound: 'assets/route/history-school-bell.mp3',
+    line: 'Со вторым звонком в класс влетает математичка. «Ну что ж, ребята, сегодня новая тема. К доске идёт Серёжа».',
+    next: 'history-math-to-board',
+  },
+  {
+    id: 'history-math-to-board', title: 'К доске', art: 'history-math-chalk',
+    alt: 'Серёжа в ужасе сжимает мел у доски.',
+    line: 'У меня всё внутри обрывается. Я знаю, что бывает, когда у неё у доски начинаешь тупить.',
+    next: 'history-math-warmup',
+  },
+  {
+    id: 'history-math-warmup', title: 'Два плюс два', art: 'history-math-warmup',
+    alt: 'Серёжа пишет на доске два плюс два. Вокруг примера теснится мелкая писанина.',
+    line: '«Для разминки: два плюс два». Переписываю пример и вместо второй двойки вывожу: «Т-90М „Прорыв“ (Объект 188М „Прорыв-3“) — глубокая модернизация российского ОБТ Т-90, принятая на вооружение в 2021 году. Семейство Т-90 — результат глубокой модернизации ОБТ Т-72Б (Индекс, Объект-184). Т-90М оснащён современным ВДЗ „Реликт“ и ПНМ „Сосна-У“».',
+    next: 'history-math-teacher-turns',
+  },
+  {
+    id: 'history-math-teacher-turns', title: 'Ответ', art: 'history-math-teacher-turns',
+    alt: 'Математичка оборачивается и удивлённо смотрит на исписанную мелом доску.',
+    line: 'Математичка оборачивается к доске. На первой же строчке начинает орать.',
+    next: 'history-math-examples',
+  },
+  {
+    id: 'history-math-examples', title: 'Ещё пример', art: 'history-math-corrections',
+    alt: 'Учительница указывает на кривую букву. Серёжа спешит стереть её.',
+    line: 'Она диктует примеры один сложнее другого. То я теряю знак, то забыл скобку, то просто написал букву криво. На каждом примере она находит ошибку и диктует следующий.',
+    next: 'history-math-forty-minutes',
+  },
+  {
+    id: 'history-math-forty-minutes', title: 'Спустя 40 минут', clockCard: 'Спустя 40 минут',
+    blackout: true, silentFrame: true, next: 'history-math-window',
+  },
+  {
+    id: 'history-math-window', title: 'Последняя ошибка', art: 'history-math-rage',
+    alt: 'Раскрасневшаяся учительница у исписанной доски. Серёжа стоит в углу с мелом.',
+    line: 'Математичка уже красная и будто горит от ярости. Я стою в углу с мелом и вот-вот зареву. Она замечает ещё одну ошибку.',
+    next: 'history-math-grabs-hoodie',
+  },
+  {
+    id: 'history-math-grabs-hoodie', title: 'За шкирку', art: 'history-math-grabs-hoodie',
+    alt: 'Математичка хватает Серёжу за толстовку возле открытого окна.',
+    line: 'Она хватает меня за шкирку и выкидывает в окно.',
+    next: 'history-math-flight',
+  },
+  {
+    id: 'history-math-flight', title: 'Мимо окна', art: 'history-math-flight',
+    alt: 'Серёжа в фиолетовой толстовке летит в распахнутое окно.',
+    silentFrame: true,
+    next: 'history-math-sky',
+  },
+  {
+    id: 'history-math-sky', title: 'В небо', art: 'history-math-sky',
+    alt: 'Последний отблеск звёздочки в синем небе.',
+    sound: 'assets/route/history-math-sky.mp3',
+    line: 'От меня в небе остаётся только маленькая звёздочка.',
+    next: 'history-math-lesson-bell',
+  },
+  {
+    id: 'history-math-lesson-bell', title: '12:25', art: 'history-math-class-relief',
+    alt: 'Ученики с облегчением выдыхают. Они всё ещё напуганы.',
+    sound: 'assets/route/history-math-lesson-bell.mp3',
+    lessonClock: {
+      cheerAt: 6900,
+      cheerLine: 'Класс всё ещё сидит в ужасе. У доски мог оказаться любой. Когда до всех доходит, что урок закончился, ребята наконец выдыхают.',
+    },
+    line: 'Секундная стрелка доходит до двенадцати. Прошло 45 минут.',
+    next: 'history-math-to-turnstiles',
+  },
+  {
+    id: 'history-math-to-turnstiles', title: 'Встретим Серёжу', art: 'history-math-class-relief', speaker: 'Никита',
+    line: '«Пошли к турникетам на входе. Встретим Серёжу». Дима кивает: «Пошли». Кирилл остаётся сидеть: «Вы идите, я вас догоню».',
+    next: 'history-math-kirill-gets-up',
+  },
+  {
+    id: 'history-math-kirill-gets-up', title: 'Ещё одна попытка', art: 'history-math-kirill-gets-up',
+    alt: 'Кирилл с гримасой упирается ладонью в парту и пытается встать.',
+    line: 'Кирилл упирается в край парты, кряхтит и снова оседает на стул. Через несколько минут ему наконец удаётся встать. «В следующий раз три стула сразу не потащу…»',
+    next: 'history-math-kirill-leaves',
+  },
+  {
+    id: 'history-math-kirill-leaves', title: 'В коридор', art: 'history-math-kirill-leaves',
+    alt: 'Кирилл придерживается за косяк и хромает из класса в коридор.',
+    line: 'Кирилл хромает из кабинета и бредёт к турникетам.',
+    next: 'history-turnstiles-arrival',
+  },
+  {
+    id: 'history-turnstiles-arrival', title: 'Приоткрытая дверь', art: 'history-turnstiles-arrival',
+    alt: 'Кирилл подходит к Диме и Никите у турникетов и замечает приоткрытую входную дверь.',
+    line: 'Дима и Никита уже ждут у турникетов с задумчивыми лицами. Кирилл замечает, что входная дверь приоткрыта, будто её что-то подпирает.',
+    next: 'history-turnstiles-door',
+  },
+  {
+    id: 'history-turnstiles-door', title: 'Кто держит дверь?', art: 'history-turnstiles-door',
+    alt: 'Серёжа без сознания лежит поперёк порога с закрытыми глазами. За ним у турникетов смеются друзья.',
+    line: 'Кирилл подходит ближе: дверь подпирает весь поколоченный Серёжа. До турникетов он так и не дополз и вырубился прямо в проходе. За спиной раздаётся хохот. Кирилл оборачивается: Дима и Никита держатся за животы и смеются до слёз. Через секунду он уже смеётся вместе с ними.',
+    next: 'history-turnstiles-nastya',
+  },
+  {
+    id: 'history-turnstiles-nastya', title: 'Настя Желебогло', art: 'history-turnstiles-nastya',
+    meet: ['nastyaZheleboglo'],
+    alt: 'Настя с телефоном спотыкается о ноги Серёжи и взмахивает рукой, чтобы удержать равновесие.',
+    line: 'Настя идёт, уткнувшись в телефон, спотыкается о Серёжу и едва не падает. «Ты что, совсем охренел?»',
+    next: 'history-turnstiles-nastya-kick',
+  },
+  {
+    id: 'history-turnstiles-nastya-kick', title: 'На секунду', art: 'history-turnstiles-nastya-kick',
+    alt: 'Вид глазами Насти. Серёжа лежит на спине, его ноги разведены в её сторону. Вспышка отмечает удар в пах.',
+    line: 'Настя с размаху пинает его в пах. Серёжа на секунду открывает глаза и снова отключается. У троицы от смеха уже сводит скулы.',
+    next: 'history-turnstiles-nastya-leaves',
+  },
+  {
+    id: 'history-turnstiles-nastya-leaves', title: 'За турникеты', art: 'history-turnstiles-nastya-leaves',
+    alt: 'Настя перешагивает через лежащего Серёжу и уходит к турникетам.',
+    line: 'Настя с брезгливостью перешагивает Серёжу и уходит за турникеты в сторону кабинетов.',
+    next: 'history-turnstiles-veronika-violetta',
+  },
+  {
+    id: 'history-turnstiles-veronika-violetta', title: 'Ещё двое у порога', art: 'history-turnstiles-stumble',
+    meet: ['veronika', 'violetta'],
+    alt: 'Вероника и Виолетта спотыкаются о Серёжу, который лежит без сознания поперёк входа.',
+    line: 'В дверях появляются ещё два силуэта. Вероника и Виолетта тоже спотыкаются о Серёжу.',
+    next: 'history-turnstiles-help',
+  },
+  {
+    id: 'history-turnstiles-help', title: 'Ой, Серёжа', art: 'history-turnstiles-help',
+    alt: 'Вероника и Виолетта наклоняются к Серёже, чтобы помочь.',
+    line: '«Ой, Серёжа, что с тобой случилось? Кто тебя обидел?» — говорят они так ласково, будто с ребёнком. Вероника пробует взять его на руки. Как скала.',
+    next: 'history-turnstiles-lift',
+  },
+  {
+    id: 'history-turnstiles-lift', title: 'Вдвоём', art: 'history-turnstiles-lift',
+    alt: 'Вероника и Виолетта пытаются поднять Серёжу. Его ноги остаются на полу.',
+    line: 'Виолетта помогает, но и вдвоём его не поднять. Получается только чуть протащить его по полу.',
+    next: 'history-turnstiles-guard',
+  },
+  {
+    id: 'history-turnstiles-guard', title: 'Проход открыт', art: 'history-turnstiles-guard',
+    alt: 'Охранник берётся за планку турникета, чтобы освободить проход.',
+    line: 'Охранник опускает планку турникета, чтобы ребята смогли протащить Серёжу.',
+    next: 'history-turnstiles-tug',
+  },
+  {
+    id: 'history-turnstiles-tug', title: 'Тянут-потянут', art: 'history-turnstiles-chain',
+    alt: 'Вероника держит Серёжу за руки. Виолетта, Никита, Дима и Кирилл держат за талию того, кто стоит впереди.',
+    line: 'Вероника берёт Серёжу за руки, Виолетта обхватывает Веронику за талию. За Виолетту держится Никита, за Никиту — Дима, за Диму — Кирилл. Тянут впятером. Серёжа даже не шевелится.',
+    next: 'history-turnstiles-trio',
+  },
+  {
+    id: 'history-turnstiles-trio', title: 'Ещё трое', art: 'history-turnstiles-trio',
+    alt: 'Трое ребят спускаются по лестнице, чтобы помочь.',
+    line: 'По лестнице сзади спускаются Филипп, Дрочеслав и Ямополк. Никто их не замечает.',
+    next: 'history-turnstiles-joined',
+  },
+  {
+    id: 'history-turnstiles-joined', title: 'Раз, два, взялись!', art: 'history-turnstiles-joined',
+    alt: 'Филипп, Дрочеслав и Ямополк присоединяются к цепочке за Кириллом.',
+    line: 'Филипп обхватывает Кирилла за талию, остальные удлиняют цепочку. Вероника и Виолетта командуют: «Раз, два, взялись!» Все тянут в такт и чуть не валятся назад.',
+    next: 'history-turnstiles-flashback',
+  },
+  {
+    id: 'history-turnstiles-flashback', title: 'Помнишь?', art: 'history-turnstiles-flashback',
+    alt: 'Кирилл застывает. В его воспоминании смеются раскрасневшиеся Филипп, Дрочеслав и Ямополк.',
+    line: 'Сзади шепчут: «Прямо как со стульями в кабинете, помнишь?» Кирилл узнаёт голоса. В памяти всплывают раскрасневшиеся, смеющиеся лица Филиппа, Дрочеслава и Ямополка. Кирилл застывает и смотрит куда-то вдаль.',
+    next: 'history-lunch-soon',
+  },
   { id: 'history-lunch-soon', title: 'Soon ...', onlyEndCard: true, endCard: 'Soon ...' },
 ];
 
@@ -2927,7 +3211,7 @@ const dimaDlc = [
     id: "leaving",
     title: "Пора идти",
     speaker: "Дима",
-    line: "Слушайте, мне уже пора. Был рад вас увидеть. Юл… да, ладно. Увидимся.",
+    line: "Слушайте, мне уже пора. Был рад вас увидеть. Юлианна… да, ладно. Увидимся.",
     alt: "Дима встаёт из-за стола и оборачивается перед уходом.",
   },
   {
@@ -3312,7 +3596,7 @@ const dimaDlc = [
     id: "dawn",
     title: "На рассвете",
     speaker: "Дима",
-    line: "Первые лучи уже на столе. Закидываю вещи в рюкзак и выхожу. Если встречу Юл в ГУАПе, попробую объяснить, почему вчера так ушёл. Хоть бы на этот раз хватило двух нормальных фраз.",
+    line: "Первые лучи уже на столе. Закидываю вещи в рюкзак и выхожу. Если встречу Юлианну в ГУАПе, попробую объяснить, почему вчера так ушёл. Хоть бы на этот раз хватило двух нормальных фраз.",
     alt: "Дима собирает рюкзак на краю кровати при первых лучах солнца.",
   },
   {
@@ -3333,11 +3617,11 @@ const dimaDlc = [
     id: "aside-with-juliana",
     title: "На два слова",
     speaker: "Дима",
-    line: "Беру Юл за руку и увожу за колонну. Она смотрит на мою руку, потом на меня. Отпускаю. Из-за колонны близняшек уже не видно. Можно сказать ей, кто они. Или придумать, как увести её отсюда.",
+    line: "Беру Юлианну за руку и увожу за колонну. Она смотрит на мою руку, потом на меня. Отпускаю. Из-за колонны близняшек уже не видно. Можно сказать ей, кто они. Или придумать, как увести её отсюда.",
     alt: "Дима уводит смущённую Юлианну за колонну.",
     // The truth route will start at this choice.
     options: [
-      ['Рассказать Юл всю правду', null],
+      ['Рассказать Юлианне всю правду', null],
       ['Предложить прогуляться', 'dima-dlc-invite-juliana'],
     ],
   },
@@ -3359,14 +3643,14 @@ const dimaDlc = [
     id: "drones",
     title: "Что-то в небе",
     speaker: "Дима",
-    line: "Юл рассказывает, как у них вчера закончилась пара. Над крышей зависли три маленьких дрона. Один пролетел левее, и за ним край облака на секунду согнулся. Киваю Юл. Надеюсь, она сейчас ни о чём меня не спросила.",
+    line: "Юлианна рассказывает, как у них вчера закончилась пара. Над крышей зависли три маленьких дрона. Один пролетел левее, и за ним край облака на секунду согнулся. Киваю Юлианне. Надеюсь, она сейчас ни о чём меня не спросила.",
     alt: "Дима поднимает взгляд к дронам над набережной, пока Юлианна говорит.",
   },
   {
     id: "corner-table",
     title: "Дальний столик",
     speaker: "Дима",
-    line: "В этом кафе есть столик в нише, из зала его почти не видно. Юл садится напротив. Пододвигаю меню. Может, возьмём что-нибудь на двоих? Я угощаю.",
+    line: "В этом кафе есть столик в нише, из зала его почти не видно. Юлианна садится напротив. Пододвигаю меню. Может, возьмём что-нибудь на двоих? Я угощаю.",
     alt: "Дима пододвигает меню Юлианне за столиком в нише.",
   },
   {
@@ -3387,7 +3671,7 @@ const dimaDlc = [
     id: "heart-call",
     title: "Сердечки",
     speaker: "Дима",
-    line: "Мы успели отойти от кафе на полквартала, когда у неё зазвонил телефон. На экране мелькнуло несколько сердечек. Юл сразу подняла трубку, и я не успел прочитать, что там ещё было.",
+    line: "Мы успели отойти от кафе на полквартала, когда у неё зазвонил телефон. На экране мелькнуло несколько сердечек. Юлианна сразу подняла трубку, и я не успел прочитать, что там ещё было.",
     alt: "На экране телефона Юлианны вспыхивают сердечки.",
   },
   {
@@ -3567,7 +3851,7 @@ scenes['dima-dlc-end'] = { onlyEndCard: true, endCard: 'Продолжение �
 const downloadableStories = [
   {
     character: 'kirill',
-    title: 'Утро душнилы',
+    title: 'История Кирилла',
     achievements: [piercedAce, jester],
     roadmap: [
       { scene: 'kirill-dlc-morning' },

@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#0c0b16">
   <meta name="description" content="Minigames — коллекция мини-игр. Первая игра — визуальная новелла «День Серёжи».">
   <title>Minigames</title>
-  <link rel="stylesheet" href="style.css?v=secret-room">
-  <script src="story.js?v=dima-c137" defer></script>
+  <link rel="stylesheet" href="style.css?v=math-lesson">
+  <script src="story.js?v=dima-c137-release" defer></script>
   <script src="coastlines.js" defer></script>
   <script src="route-map.js" defer></script>
-  <script src="game.js?v=dima-c137" defer></script>
+  <script src="access-code.js" defer></script>
+  <script src="game.js?v=dima-c137-release" defer></script>
 </head>
 <body>
   <main id="catalog" class="catalog">
@@ -40,6 +41,18 @@
             <h3>День Серёжи</h3>
             <p class="summary">Один день студента ГУАП. Всё начинается с выбора, что выпить утром.</p>
             <a class="pixel-button" href="#seryozha"><span class="play-icon" aria-hidden="true"></span> Открыть игру</a>
+          </div>
+        </article>
+        <article class="game-card">
+          <div class="cover rng-cover">
+            <img src="assets/rng-cover.webp" width="1728" height="576" alt="Вокруг игрового автомата четыре карты: Кирилл в рваной одежде, Серёжа в футболке и шортах, Диана в свадебном платье и Никита, позирующий перед удивлёнными девушками">
+          </div>
+          <div class="card-content">
+            <div class="game-icon" aria-hidden="true"><span class="rng-icon">♠</span></div>
+            <p class="genre">Коллекционная мини-игра</p>
+            <h3>RNG</h3>
+            <p class="summary">Собирайте карточки героев «Дня Серёжи» и зарабатывайте монеты в мини-играх.</p>
+            <a class="pixel-button" href="rng.html"><span class="play-icon" aria-hidden="true"></span> Открыть игру</a>
           </div>
         </article>
       </div>
@@ -201,7 +214,8 @@
                               <button class="story-point" type="button" data-story-start="history-poker-walk-away" disabled><strong>Со спины · по пути на химию</strong></button>
                               <button class="story-point" type="button" data-story-start="history-cafeteria" disabled><strong>Перемена в столовой</strong></button>
                             </div>
-                            <ul class="story-branches story-endings" data-story-achievements="history-school history-poker-royal-flush history-cafeteria-hoi" aria-label="Достижения университетской ветки"></ul>
+                            <ul class="story-branches story-endings" data-story-achievements="history-school history-poker-royal-flush history-cafeteria-hoi history-cafeteria-secret-without-anya history-cafeteria-secret-teachers" aria-label="Достижения университетской ветки"></ul>
+                            <ul class="story-branches story-endings" data-story-endings="history-cafeteria" aria-label="Концовки ветки столовой"></ul>
                           </li>
                         </ul>
                       </li>
@@ -377,6 +391,13 @@
           <strong id="history-door-slam" class="history-door-slam" aria-hidden="true" hidden>ХЛОП!</strong>
           <strong id="holdem-bet" class="holdem-bet" hidden></strong>
           <div id="night-clock-card" class="night-clock-card" hidden></div>
+          <div id="lesson-clock" class="lesson-clock" hidden>
+            <time datetime="12:25" aria-label="12 часов 25 минут">
+              <span class="lesson-clock-hour" aria-hidden="true"></span>
+              <span class="lesson-clock-minute" aria-hidden="true"></span>
+              <span class="lesson-clock-second" aria-hidden="true"></span>
+            </time>
+          </div>
           <div id="night-time-badge" class="night-time-badge" hidden></div>
           <div id="night-phone-note" class="night-phone-note" hidden>
             <div>
