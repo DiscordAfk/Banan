@@ -464,6 +464,9 @@ function renderDlc(selectedDlc) {
     });
     return card;
   }));
+  if (!selectedDlc) {
+    dlcList.append(document.querySelector('#new-year-dlc-template').content.cloneNode(true));
+  }
 }
 
 function playDlc(dlc, scene) {

@@ -252,10 +252,17 @@ button.album-card:hover .reward-face { outline: 1px solid var(--rarity); outline
 }
 .reward-header { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 2px 3px; z-index: 1; }
 .reward-pip { padding: 0 .35em; border: 1px solid var(--lining); background: #161321; color: var(--rarity); font: .7rem/1.1 monospace; }
-.reward-art { display: grid; min-height: 0; margin: 0 12%; outline: 1px solid var(--lining); outline-offset: 1px; background: #302541; }
-.reward-art img, .reward-art .card-silhouette { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
-.reward-art img.reward-art-full { object-fit: contain; background: #211423; }
-.reward-art .card-silhouette { display: grid; }
+.reward-art { display: flex; justify-content: center; align-items: center; min-height: 0; margin-inline: 8%; }
+.reward-art img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  outline: 1px solid var(--lining);
+  outline-offset: 1px;
+}
+.reward-art .card-silhouette { display: grid; width: 100%; height: 100%; min-height: 0; background: #302541; }
 .reward-caption { display: grid; justify-items: center; align-content: center; min-height: 2.45rem; gap: 2px; padding: 4px 1px; text-align: center; line-height: 1.1; overflow-wrap: anywhere; }
 .reward-name { font-size: clamp(.67rem, 9cqi, 1.12rem); }
 .reward-rarity, .reward-bonus { font-size: clamp(.57rem, 7cqi, .81rem); }
@@ -301,7 +308,7 @@ button.album-card:hover .reward-face { outline: 1px solid var(--rarity); outline
   --stock: linear-gradient(112deg, #244957 2%, #24525d 30%, #672f78 54%, #914375 77%, #573780);
   box-shadow: inset 0 0 0 2px #18101b85, inset 0 0 0 3px #7cc3c1;
 }
-.reward-story.reward-exclusive .reward-art { outline-color: #9de3d5; box-shadow: 0 0 0 3px #a95b9a; }
+.reward-story.reward-exclusive .reward-art img { outline-color: #9de3d5; box-shadow: 0 0 0 3px #a95b9a; }
 .reward-face.reward-exclusive[data-rarity="divine"] .reward-rarity,
 .reward-face.reward-exclusive[data-rarity="divine"] .reward-bonus { color: #fff0c2; }
 @keyframes reward-foil { from { background-position: 0 50%; } to { background-position: 100% 50%; } }
@@ -373,7 +380,7 @@ button.playing-card[aria-pressed="true"] { border-color: #8affca; background: #b
 .close-reveal { position: absolute; right: .55rem; top: .55rem; font-size: 1.2rem; }
 #reveal-caption { display: grid; align-items: center; min-height: 2.75rem; color: var(--muted); padding-inline: 2.8rem; }
 #reveal-card { width: min(100%, clamp(19rem, 53svh, 34rem)); margin: .35rem auto .65rem; }
-#reveal-card .reward-art img { object-fit: contain; background: #211423; }
+#reveal-card .reward-art { margin-inline: 5%; }
 #wheel-roll-card { width: min(100%, clamp(150px, 42svh, 245px)); margin: .65rem auto; }
 
 @media (max-width: 680px) {
@@ -508,3 +515,152 @@ button.playing-card[aria-pressed="true"] { border-color: #8affca; background: #b
   .fuse-grip { display: grid; place-items: center; position: absolute; top: 3px; right: 3px; width: 35px; height: 35px; touch-action: none; background: #211932e8; color: #f2caff; font-size: 1.15rem; }
 }
 #fuse button { touch-action: manipulation; }
+
+.rarity-rates { margin-block: .55rem; padding: .5rem .65rem; border: 1px solid currentColor; }
+.rarity-rates summary { cursor: pointer; font-weight: 700; }
+.rarity-rates ul { margin-block: .5rem 0; padding-inline-start: 1.4rem; }
+.rarity-rates li { overflow-wrap: anywhere; }
+
+.reward-face.reward-fuse {
+  --lining: #8bcac1;
+  border-color: #da9b6b;
+  box-shadow: inset 0 0 0 2px #351e29, inset 0 0 0 3px #8bcac1;
+}
+.reward-fuse:not(.reward-exclusive) {
+  background: repeating-linear-gradient(135deg, #ce805323 0 3px, transparent 3px 8px), var(--stock);
+}
+.fuse-marker { background: #39281f; border: 1px solid #82c8bc; color: #ffe4bb; }
+.reward-winter:not(.reward-isolated) {
+  background:
+    radial-gradient(circle at 7% 7%, #fff0c1 0 1px, transparent 2px),
+    radial-gradient(circle at 93% 7%, #fff0c1 0 1px, transparent 2px),
+    radial-gradient(circle at 7% 93%, #fff0c1 0 1px, transparent 2px),
+    radial-gradient(circle at 93% 93%, #fff0c1 0 1px, transparent 2px),
+    repeating-linear-gradient(45deg, transparent 0 5px, #d5f8ee20 5px 8px), var(--stock);
+}
+.winter-marker { background: #28374a; border: 1px solid #b2cfe7; color: #eff5ff; }
+.reward-face.reward-calendar { --lining: #9eccc7; border-color: #8dd7d1; }
+.calendar-marker { background: #173c3d; border: 1px solid #a7eada; color: #e2fff0; }
+.reward-face.reward-isolated { --footer: none; }
+.isolated-card {
+  display: grid;
+  grid-template-columns: minmax(24px, 44px) minmax(0, 164px) minmax(44px, 94px);
+  align-items: end;
+  justify-content: center;
+  gap: .3rem;
+  margin-top: clamp(2.5rem, 7vw, 5rem);
+}
+.isolated-card::before {
+  content: "";
+  height: 24px;
+  background:
+    linear-gradient(#64723a, #64723a) 10% 70% / 11px 6px no-repeat,
+    linear-gradient(#95635a, #95635a) 80% 60% / 14px 5px no-repeat,
+    linear-gradient(#aca075, #aca075) 50% 90% / 12px 3px no-repeat;
+  transform: rotate(-12deg);
+}
+.isolated-card::after {
+  content: "";
+  height: 32px;
+  background: url("assets/rng/cards/horror.png") center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.fuse-progress-label { display: block; margin-top: .9rem; }
+#fuse-progress { accent-color: #8ad1c2; }
+#fuse-hints li { margin-block: .35rem; }
+.fuse-unknown {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 5 / 7;
+  border: 1px dashed #ad8cc9;
+  background: repeating-linear-gradient(45deg, #3e2855 0 4px, #322143 4px 8px);
+  vertical-align: middle;
+}
+
+.calendar-entry {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: .75rem;
+  margin-bottom: 1rem;
+  padding: .4rem .8rem .4rem .4rem;
+  color: #ffe8ad;
+  background: linear-gradient(110deg, #264940, #312744);
+  border: 1px solid #81b9b1;
+  box-shadow: 0 4px #0e1620;
+  cursor: pointer;
+}
+.calendar-entry:hover { border-color: #ffe8ad; }
+.calendar-entry img { display: block; width: 3.2rem; }
+.calendar-entry strong, .calendar-entry small { display: block; }
+.calendar-entry small { color: #bddbd0; }
+.calendar-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: .8rem; }
+.calendar-layout > .rng-panel { margin-top: 0; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; margin-block: .8rem; }
+.calendar-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: #f3edc9;
+  border: 1px solid #76a79b;
+  background: #243331;
+  cursor: pointer;
+}
+.calendar-day:disabled { cursor: default; opacity: 1; }
+.calendar-day.is-locked { border-color: #65566d; color: #ddd2e0; background: #262230; }
+.calendar-day.is-locked img { filter: brightness(.64) saturate(.8); }
+.calendar-day.is-claimed { border-color: #526e63; }
+.calendar-day img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.calendar-date, .calendar-lock {
+  position: absolute;
+  top: 0;
+  padding-inline: .2rem;
+  background: #1b1429;
+  color: #fff0bd;
+  font-size: clamp(.52rem, 1.7vw, .75rem);
+}
+.calendar-date { left: 0; }
+.calendar-lock { right: 0; }
+.calendar-reward { padding: .2rem; font-size: clamp(.62rem, 1.3vw, .82rem); line-height: 1.16; overflow-wrap: anywhere; }
+.calendar-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.calendar-cover img, .calendar-unlock img { width: 100%; height: auto; margin-bottom: .65rem; }
+.calendar-cover h2 { color: #ffe0a2; }
+.calendar-cover p { margin-block: .4rem; color: var(--muted); }
+.calendar-unlock img { display: block; max-width: 16rem; margin-inline: auto; }
+.calendar-unlock-content.new-unlock { animation: calendar-reveal .68s ease-out both; }
+@keyframes calendar-reveal {
+  from { transform: scale(.9); filter: brightness(1.7); opacity: .15; }
+  to { transform: scale(1); filter: none; opacity: 1; }
+}
+@media (max-width: 680px) {
+  .calendar-layout { grid-template-columns: 1fr; }
+  .calendar-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .calendar-cover img { max-width: 20rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-unlock-content.new-unlock { animation: none; }
+}
+.reward-face.reward-wide {
+  grid-template-rows: minmax(1.1rem, 11%) auto auto minmax(0, 1fr);
+}
+.reward-wide::before { display: none; }
+.reward-wide .reward-art { position: relative; }
+.reward-wide .reward-art img { width: 100%; }
+.reward-wide .reward-caption { padding-top: .55rem; }
+.reward-wide .reward-footer { align-self: end; height: 23cqi; margin-bottom: 5%; }
+.reward-wide.reward-story .reward-art::before,
+.reward-wide.reward-story .reward-art::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 4px;
+  background: repeating-linear-gradient(#45acb3 0 5px, #1d3344 5px 9px);
+  pointer-events: none;
+}
+.reward-wide.reward-story .reward-art::before { right: calc(100% + 1px); }
+.reward-wide.reward-story .reward-art::after { left: calc(100% + 1px); }

@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#0c0b16">
   <title>RNG · Minigames</title>
   <link rel="stylesheet" href="style.css?v=math-lesson">
-  <link rel="stylesheet" href="rng.css?v=large-preview">
+  <link rel="stylesheet" href="rng.css?v=new-year-2026">
   <script src="story.js?v=school-intermediate-scenes" defer></script>
   <script src="access-code.js" defer></script>
-  <script type="module" src="rng.js?v=large-preview"></script>
+  <script type="module" src="rng.js?v=new-year-2026"></script>
 </head>
 <body class="rng">
   <main class="rng-shell">
@@ -27,6 +27,10 @@
         <h1 id="map-title" tabindex="-1">RNG</h1>
         <p>Парк мини-игр и коллекций</p>
       </header>
+      <button class="calendar-entry" type="button" data-screen="calendar">
+        <img src="assets/rng/cards/winter/tree.webp" alt="">
+        <span><strong>Новогодний отсчёт</strong><small id="calendar-map-status"></small></span>
+      </button>
       <div class="rng-map">
         <button class="map-stop spot-albums" data-screen="albums" type="button">
           <span class="scene" aria-hidden="true" data-art="albums"></span><span class="stop-label">Каталог</span>
@@ -83,7 +87,8 @@
       </div>
       <div id="album-view">
       <div class="rng-panel rng-filters">
-        <label>Имя или название <input id="card-search" type="search" placeholder="Например, Кирилл"></label>
+        <label>Карточка или альбом <input id="card-search" type="search" placeholder="Например, Кирилл"></label>
+        <label>Альбом <select id="album-filter"><option value="">Все альбомы</option></select></label>
         <label>Редкость <select id="rarity-filter"><option value="">Все редкости</option></select></label>
       </div>
       <p class="rng-status" id="empty-search" role="status" hidden>Карточки по этому запросу не найдены.</p>
@@ -136,6 +141,32 @@
         <p id="fuse-hint-status" role="status"></p>
         <ul id="fuse-hints" hidden></ul>
         <div id="fuse-recipes" class="album-grid"></div>
+        <label class="fuse-progress-label" id="fuse-progress-label" for="fuse-progress"></label>
+        <progress id="fuse-progress" max="1" value="0"></progress>
+      </div>
+    </section>
+
+    <section id="calendar" class="rng-screen" aria-labelledby="calendar-title" hidden>
+      <header class="rng-heading">
+        <h1 id="calendar-title" tabindex="-1">Новогодний отсчёт</h1>
+        <p id="calendar-countdown"></p>
+      </header>
+      <div class="calendar-layout">
+        <div class="rng-panel calendar-panel">
+          <h2 id="calendar-year"></h2>
+          <div id="calendar-grid" class="calendar-grid"></div>
+          <div class="calendar-actions">
+            <button type="button" class="pixel-button" id="calendar-claim-all">Забрать всё доступное</button>
+            <button type="button" class="rng-button" id="calendar-reset" hidden>Сбросить отметки наград</button>
+          </div>
+          <p id="calendar-status" class="rng-status" role="status"></p>
+        </div>
+        <article class="rng-panel calendar-cover">
+          <img src="assets/rng/cards/new-year-cover.webp" width="508" height="508" alt="Ключ у входа в заснеженное здание">
+          <h2>Новый год</h2>
+          <p>Дополнение к «Дню Серёжи» · ключ 31 декабря</p>
+          <button type="button" class="rng-button" id="calendar-code-button" hidden>Показать код доступа</button>
+        </article>
       </div>
     </section>
 
@@ -202,6 +233,16 @@
     <p id="reveal-count"></p>
     <div id="reveal-recipe" class="reveal-recipe" hidden></div>
     <button class="pixel-button" id="next-reveal" type="button">Готово</button>
+  </dialog>
+
+  <dialog class="rng-dialog calendar-unlock" id="calendar-unlock" aria-labelledby="calendar-unlock-title">
+    <div class="calendar-unlock-content">
+      <img src="assets/rng/cards/new-year-cover.webp" width="508" height="508" alt="">
+      <h2 id="calendar-unlock-title">Разблокировано дополнение «Новый год»</h2>
+      <p>Код доступа <strong id="calendar-code"></strong></p>
+      <a href="./#dlc" class="rng-button">К дополнениям</a>
+      <button class="pixel-button" id="calendar-close-unlock" type="button">Готово</button>
+    </div>
   </dialog>
 
   <dialog class="rng-dialog opening-dialog" id="opening" aria-labelledby="opening-title">

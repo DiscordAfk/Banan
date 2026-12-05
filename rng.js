@@ -1,6 +1,6 @@
 import {
   ALBUMS, MACHINES, MILESTONES, RARITIES, REWARDS, WHEEL_CARD_CHANCES, WHEEL_PRIZES,
-} from './rng-data.js?v=story-cards';
+} from './rng-data.js?v=new-year-2026';
 
 const byId = (id) => document.getElementById(id);
 const format = new Intl.NumberFormat('ru-RU');
@@ -9,7 +9,7 @@ const multiplier = (level) => format.format(1 + level / 10) + '×';
 const balanceKey = 'rng.balance';
 const collectionKey = 'rng.collection';
 const rarityOrder = Object.keys(RARITIES);
-const screens = ['map', 'poker', 'wheel', 'albums', 'upgrades', 'gacha', 'fuse'];
+const screens = ['map', 'poker', 'wheel', 'albums', 'upgrades', 'gacha', 'fuse', 'calendar'];
 const wheelDelay = 60_000;
 const pokerPrizes = [
   ['Без комбинации', 20], ['Пара', 35], ['Две пары', 55], ['Тройка', 80],
@@ -46,6 +46,7 @@ function readState() {
       wheelTickets: nonnegative(wallet?.wheelTickets),
       crystals: nonnegative(wallet?.crystals),
       storyClaimed: unique(wallet?.storyClaimed),
+      calendarClaimed: unique(wallet?.calendarClaimed),
       upgradeVouchers: Array.isArray(wallet?.upgradeVouchers)
         ? wallet.upgradeVouchers.filter((level) => Number.isInteger(level) && level > 0 && level <= 10) : [],
       level: Number.isInteger(wallet?.level) && wallet.level >= 0 && wallet.level <= 10 ? wallet.level : 0,
@@ -180,6 +181,7 @@ function openScreen() {
   if (wheelCatalog.open) wheelCatalog.close();
   if (wheelRoll.open) wheelRoll.close();
   if (reveal.open) reveal.close();
+  if (calendarUnlock.open) calendarUnlock.close();
   renderCurrent();
   if (screen === 'albums' && achievementsVisible) syncStoryRewards();
   const returnTarget = screen === 'map' && lastStop
@@ -216,7 +218,8 @@ let machineIndex = 0;
 let buying = false;
 
 function isMachineCard(card, machine) {
-  return !card.fuse && !card.pendingRecipe && machine.albums.includes(card.album);
+  if (card.fuse || card.pendingRecipe || card.calendarDay || card.wheelOnly) return false;
+  return machine.theme === 'night' ? Boolean(card.nightMachine) : machine.albums.includes(card.album);
 }
 
 function machinePool(machine) {
@@ -235,15 +238,36 @@ function renderMachine() {
   const machine = MACHINES[machineIndex];
   byId('machine').dataset.theme = machine.theme;
   byId('machine-title').textContent = machine.title;
-  byId('rates').replaceChildren();
-  const rates = el('dl');
+  const groups = new Map();
   for (const { card, chance } of machinePool(machine)) {
-    const name = el('dt', card.title);
-    name.style.color = RARITIES[card.rarity].color;
-    rates.append(name, el('dd', format.format(Number((chance * 100).toFixed(2))) + ' %'));
+    const group = groups.get(card.rarity) ?? { cards: [], chance: 0 };
+    group.cards.push(card);
+    group.chance += chance;
+    groups.set(card.rarity, group);
   }
-  byId('rates').append(rates);
+  byId('rates').replaceChildren(...Array.from(groups, ([id, group]) => {
+    const rarity = RARITIES[id];
+    const details = el('details', undefined, 'rarity-rates');
+    details.style.color = rarity.color;
+    const percent = format.format(Number((group.chance * 100).toFixed(2)));
+    const list = el('ul');
+    for (const card of group.cards) {
+      const row = el('li');
+      row.dataset.card = card.id;
+      list.append(row);
+    }
+    details.append(el('summary', rarity.name + ' · ' + percent + '%'), list);
+    return details;
+  }));
+  renderRateNames();
   renderGachaButtons();
+}
+
+function renderRateNames() {
+  const owned = new Set(state.collection.owned);
+  for (const row of byId('rates').querySelectorAll('[data-card]')) {
+    row.textContent = owned.has(row.dataset.card) ? cardsById.get(row.dataset.card).title : '???';
+  }
 }
 
 function renderGachaButtons() {
@@ -332,6 +356,18 @@ function rewardFace(card, { revealed = true, named = revealed, lazy = false, bon
       face.classList.add('reward-exclusive');
       header.append(el('span', 'Exclusive', 'reward-marker exclusive-marker'));
     }
+    if (card.fuse) {
+      face.classList.add('reward-fuse');
+      header.prepend(el('span', 'Fuse', 'reward-marker fuse-marker'));
+    }
+    if (card.album === 'winter') {
+      face.classList.add('reward-winter');
+      header.append(card.calendarDay
+        ? el('span', 'Calendar', 'reward-marker calendar-marker')
+        : el('span', '❄ Новый год', 'reward-marker winter-marker'));
+    }
+    if (card.calendarDay) face.classList.add('reward-calendar');
+    if (card.isolated) face.classList.add('reward-isolated');
   }
   if (!header.childElementCount) {
     const pip = el('span', rarityPips[card.rarity], 'reward-pip');
@@ -342,10 +378,13 @@ function rewardFace(card, { revealed = true, named = revealed, lazy = false, bon
   const art = el('span', undefined, 'reward-art');
   if (revealed) {
     const image = el('img');
+    image.addEventListener('load', () => {
+      if (image.naturalWidth / image.naturalHeight <= 1.25) return;
+      face.classList.add('reward-wide');
+      art.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
+    }, { once: true });
     image.src = card.image;
     image.alt = '';
-    if (card.artPosition) image.style.objectPosition = card.artPosition;
-    if (card.fullArt) image.classList.add('reward-art-full');
     if (lazy) image.loading = 'lazy';
     art.append(image);
   } else {
@@ -592,6 +631,16 @@ for (const [id, rarity] of Object.entries(RARITIES)) {
 }
 byId('card-search').addEventListener('input', renderAlbums);
 byId('rarity-filter').addEventListener('change', renderAlbums);
+for (const { id, title } of ALBUMS) {
+  const option = el('option', title);
+  option.value = id;
+  byId('album-filter').append(option);
+}
+byId('album-filter').addEventListener('change', renderAlbums);
+
+function cardNameKnown(card, owned) {
+  return owned || adminMode || (!card.fuse && !card.wheelOnly);
+}
 
 function albumCard(card, owned, preview = true) {
   const visible = owned || (preview && adminMode);
@@ -603,7 +652,7 @@ function albumCard(card, owned, preview = true) {
     tile.classList.add('is-locked');
   }
   tile.append(rewardFace(card, {
-    revealed: visible, named: visible || (!card.fuse && card.album !== 'wheel'), lazy: true,
+    revealed: visible, named: visible || (!card.fuse && !card.wheelOnly), lazy: true,
   }));
   return tile;
 }
@@ -616,10 +665,14 @@ function renderAlbums() {
   const normalize = (value) => value.toLocaleLowerCase('ru').replaceAll('ё', 'е');
   const query = normalize(byId('card-search').value.trim());
   const rarity = byId('rarity-filter').value;
+  const category = byId('album-filter').value;
   const contents = [];
   for (const album of ALBUMS) {
+    if (category && album.id !== category) continue;
     const all = REWARDS.filter((card) => card.album === album.id);
-    const visible = all.filter((card) => (!rarity || card.rarity === rarity) && normalize(card.title).includes(query));
+    const albumMatches = normalize(album.title).includes(query);
+    const visible = all.filter((card) => (!rarity || card.rarity === rarity) &&
+      (albumMatches || (cardNameKnown(card, owned.has(card.id)) && normalize(card.title).includes(query))));
     if (!visible.length) continue;
 
     const obtainable = all.filter((card) => !card.pendingRecipe);
@@ -644,11 +697,16 @@ function renderAlbums() {
 
     // Высшая редкость вверху, обычные карточки в нижнем ряду альбома.
     for (const tier of rarityOrder.slice().reverse()) {
-      const cards = visible.filter((card) => card.rarity === tier);
+      const cards = visible.filter((card) => card.rarity === tier && !card.isolated);
       if (!cards.length) continue;
       const grid = el('div', undefined, 'album-grid');
       grid.append(...cards.map((card) => albumCard(card, owned.has(card.id))));
       panel.append(grid);
+    }
+    for (const card of visible.filter(({ isolated }) => isolated)) {
+      const area = el('div', undefined, 'isolated-card');
+      area.append(albumCard(card, owned.has(card.id)));
+      panel.append(area);
     }
     contents.push(panel);
   }
@@ -714,14 +772,20 @@ function renderFuseSelection() {
 }
 
 function hintCandidates(collection) {
-  return fuseCards.filter(({ id }) => !collection.owned.includes(id) && !collection.hints.includes(id));
+  const { owned, hints } = collection;
+  return fuseCards.filter(({ id, fuse }) => !owned.includes(id) && !hints.includes(id) &&
+    fuse.every((ingredient) => owned.includes(ingredient)));
 }
 
-function hintPrice(collection) {
-  const percent = Math.floor(fuseCards.filter(({ id }) => collection.owned.includes(id)).length * 100 / fuseCards.length);
+function fuseProgress(collection) {
+  return fuseCards.filter(({ id }) => collection.owned.includes(id)).length;
+}
+
+function hintPrice(percent) {
   if (percent <= 40) return 100;
-  if (percent <= 60) return 300;
-  if (percent <= 80) return 500;
+  if (percent <= 60) return 200;
+  if (percent <= 75) return 400;
+  if (percent <= 90) return 750;
   return 1000;
 }
 
@@ -793,14 +857,25 @@ function renderFuse() {
   const { collection, wallet } = state;
   byId('fuse-recipes').replaceChildren(...fuseCards.map((card) => albumCard(card, collection.owned.includes(card.id))));
   const hints = collection.hints.map((id) => cardsById.get(id)).filter((card) => card?.fuse);
-  byId('fuse-hints').replaceChildren(...hints.map((card) =>
-    el('li', card.fuse.map((id) => cardsById.get(id).title).join(' + '))));
+  byId('fuse-hints').replaceChildren(...hints.map((card) => {
+    const pair = card.fuse.map((id) => cardsById.get(id).title).join(' + ');
+    const row = el('li');
+    row.append(el('span', pair + ' = '), collection.owned.includes(card.id)
+      ? el('strong', card.title)
+      : el('span', '???', 'fuse-unknown'));
+    return row;
+  }));
   byId('fuse-hints').hidden = hints.length === 0;
+  const acquired = fuseProgress(collection);
+  const percent = Math.floor(acquired * 100 / fuseCards.length);
+  byId('fuse-progress').max = fuseCards.length;
+  byId('fuse-progress').value = acquired;
+  byId('fuse-progress-label').textContent = `Открыто ${acquired} из ${fuseCards.length} карт Fuse · ${percent}%`;
   const available = hintCandidates(collection).length > 0;
-  const price = available ? hintPrice(collection) : 0;
+  const price = hintPrice(percent);
   const hint = byId('fuse-hint');
   hint.disabled = hinting || !available || !canAfford(wallet, price);
-  hint.textContent = available ? `💡 Подсказка · ${coins(price)} монет` : '💡 Больше нет подсказок';
+  hint.textContent = available ? `💡 Подсказка · ${coins(price)} монет` : '💡 Нет подсказок для ваших карт';
 }
 
 byId('fuse-hint').addEventListener('click', async () => {
@@ -809,15 +884,13 @@ byId('fuse-hint').addEventListener('click', async () => {
   try {
     const card = await changeState((next) => {
       const candidates = hintCandidates(next.collection);
-      if (!candidates.length || !spend(next.wallet, hintPrice(next.collection))) return null;
+      const percent = Math.floor(fuseProgress(next.collection) * 100 / fuseCards.length);
+      if (!candidates.length || !spend(next.wallet, hintPrice(percent))) return null;
       const chosen = candidates[Math.floor(Math.random() * candidates.length)];
       next.collection.hints.push(chosen.id);
       return chosen;
     });
-    if (card) {
-      const pair = card.fuse.map((id) => cardsById.get(id).title).join(' + ');
-      byId('fuse-hint-status').textContent = `Новая подсказка · ${pair}`;
-    }
+    if (card) byId('fuse-hint-status').textContent = 'Подсказка добавлена в список.';
   } finally {
     hinting = false;
     renderFuse();
@@ -1145,6 +1218,148 @@ byId('spin').addEventListener('click', async () => {
   }
 });
 
+const calendarYear = 2026;
+const calendarStart = Date.UTC(calendarYear, 11, 1, -3);
+const calendarEnd = Date.UTC(calendarYear + 1, 0, 1, -3);
+const dayLength = 86_400_000;
+const calendarCode = 'ELKA-2027-SEVER';
+const calendarCover = 'assets/rng/cards/new-year-cover.webp';
+const calendarUnlock = byId('calendar-unlock');
+const calendarCards = new Map(REWARDS.filter(({ calendarDay }) => calendarDay).map((card) => [card.calendarDay, card]));
+const calendarPrizes = Array.from({ length: 31 }, (_, index) => {
+  const day = index + 1;
+  const card = calendarCards.get(day);
+  if (card) return { day, card, title: card.title, image: card.image };
+  if (day === 31) return { day, key: true, title: 'Ключ к дополнению', image: calendarCover };
+  return day % 3 === 0
+    ? { day, crystals: day + 4, title: `+${day + 4} крист.`, image: 'assets/rng/cards/calendar-crystals.webp' }
+    : { day, coins: 45 + day * 5, title: `+${45 + day * 5} монет`, image: 'assets/rng/cards/calendar-coins.webp' };
+});
+let lastCalendarDay;
+let claimingCalendar = false;
+
+function calendarDay() {
+  return Math.min(31, Math.max(0, Math.floor((Date.now() - calendarStart) / dayLength) + 1));
+}
+
+function calendarClaimId(day) {
+  return `${calendarYear}:${day}`;
+}
+
+function updateCalendarClock() {
+  const remaining = calendarEnd - Date.now();
+  byId('calendar-map-status').textContent = remaining <= 0 ? 'Завершено' : 'До Нового года';
+  if (remaining <= 0) {
+    byId('calendar-countdown').textContent = 'Завершено · оставшиеся награды можно забрать';
+    return;
+  }
+  const days = Math.floor(remaining / dayLength);
+  const hours = Math.floor(remaining / 3_600_000) % 24;
+  const minutes = Math.floor(remaining / 60_000) % 60;
+  byId('calendar-countdown').textContent = `До Нового года · ${days} дн. ${hours} ч. ${minutes} мин.`;
+}
+
+function renderCalendar() {
+  const day = calendarDay();
+  lastCalendarDay = day;
+  const claimed = new Set(state.wallet.calendarClaimed);
+  updateCalendarClock();
+  byId('calendar-year').textContent = `Декабрь ${calendarYear}`;
+  byId('calendar-grid').replaceChildren(...calendarPrizes.map((prize) => {
+    const collected = claimed.has(calendarClaimId(prize.day));
+    const locked = !adminMode && prize.day > day;
+    const tile = el('button', undefined, 'calendar-day');
+    tile.type = 'button';
+    tile.classList.toggle('is-locked', locked);
+    tile.classList.toggle('is-claimed', collected);
+    tile.disabled = locked || (collected && !prize.key) || claimingCalendar;
+    tile.setAttribute('aria-label', `${prize.day} декабря · ${prize.title} · ${collected ? 'Получено' : locked ? 'Закрыто' : 'Забрать'}`);
+    tile.dataset.day = prize.day;
+    const image = el('img');
+    image.src = prize.image;
+    image.alt = '';
+    image.loading = 'lazy';
+    tile.append(image, el('strong', String(prize.day), 'calendar-date'),
+      el('span', prize.title, 'calendar-reward'));
+    if (locked || collected) {
+      const badge = el('span', collected ? '✓' : '🔒', 'calendar-lock');
+      badge.setAttribute('aria-hidden', 'true');
+      tile.append(badge);
+    }
+    tile.addEventListener('click', () => {
+      if (prize.key && collected) showCalendarUnlock(false);
+      else claimCalendar(prize.day);
+    });
+    return tile;
+  }));
+  byId('calendar-claim-all').textContent = adminMode ? 'Забрать все награды' : 'Забрать всё доступное';
+  byId('calendar-claim-all').disabled = claimingCalendar || !calendarPrizes.some((prize) =>
+    (adminMode || prize.day <= day) && !claimed.has(calendarClaimId(prize.day)));
+  byId('calendar-reset').hidden = !adminMode;
+  byId('calendar-code-button').hidden = !claimed.has(calendarClaimId(31));
+}
+
+function showCalendarUnlock(animate) {
+  const panel = calendarUnlock.querySelector('.calendar-unlock-content');
+  panel.classList.toggle('new-unlock', animate);
+  byId('calendar-code').textContent = calendarCode;
+  if (!calendarUnlock.open) calendarUnlock.showModal();
+}
+
+async function claimCalendar(onlyDay) {
+  if (claimingCalendar) return;
+  claimingCalendar = true;
+  const revision = modeRevision;
+  try {
+    const result = await changeState((next) => {
+      const available = adminMode ? 31 : calendarDay();
+      const prizes = calendarPrizes.filter(({ day }) =>
+        (!onlyDay || day === onlyDay) && day <= available && !next.wallet.calendarClaimed.includes(calendarClaimId(day)));
+      if (!prizes.length) return null;
+      for (const prize of prizes) {
+        next.wallet.calendarClaimed.push(calendarClaimId(prize.day));
+        if (prize.card) collectCard(next.collection, prize.card.id);
+        else if (prize.coins) next.wallet.coins += prize.coins;
+        else if (prize.crystals) next.wallet.crystals += prize.crystals;
+      }
+      if (prizes.some(({ card }) => card)) grantMilestones(next);
+      return prizes;
+    });
+    if (!result || revision !== modeRevision) return;
+    byId('calendar-status').textContent = result.length === 1
+      ? `Получено · ${result[0].title}`
+      : `Получено наград · ${result.length}`;
+    if (screen === 'calendar') {
+      if (result.some(({ key }) => key)) {
+        playSound('legendary');
+        showCalendarUnlock(true);
+      } else {
+        const card = onlyDay && result[0].card;
+        if (card) showCard(card, byId('calendar-claim-all'), true);
+        else playSound('currency');
+      }
+    }
+  } finally {
+    claimingCalendar = false;
+    if (screen === 'calendar') renderCalendar();
+  }
+}
+
+byId('calendar-claim-all').addEventListener('click', () => claimCalendar());
+byId('calendar-code-button').addEventListener('click', () => showCalendarUnlock(false));
+byId('calendar-close-unlock').addEventListener('click', () => calendarUnlock.close());
+calendarUnlock.addEventListener('close', () => {
+  byId('calendar-code-button').focus();
+});
+byId('calendar-reset').addEventListener('click', async () => {
+  if (!adminMode || claimingCalendar) return;
+  await changeState((next) => {
+    next.wallet.calendarClaimed = next.wallet.calendarClaimed.filter((id) => !id.startsWith(calendarYear + ':'));
+    return true;
+  });
+  byId('calendar-status').textContent = 'Отметки о получении сброшены для этой админ-сессии.';
+});
+
 const storyPrefix = 'minigames.seryozha.';
 const storyRewards = [
   ...(typeof achievements === 'undefined' ? [] : achievements).map(({ id, title }) =>
@@ -1207,7 +1422,12 @@ function renderCurrent() {
   }
   if (screen === 'fuse') renderFuse();
   if (screen === 'upgrades') renderUpgrade();
-  if (screen === 'gacha') renderGachaButtons();
+  if (screen === 'gacha') {
+    renderRateNames();
+    renderGachaButtons();
+  }
+  if (screen === 'calendar') renderCalendar();
+  if (screen === 'map') updateCalendarClock();
   byId('free-capsules').textContent = coins(state.wallet.freeCapsules);
   if (screen === 'wheel') renderWheel();
 }
@@ -1233,7 +1453,7 @@ function setAdminMode(enabled) {
   pokerPhase = 'new';
   renderHand();
   byId('pulls').hidden = true;
-  for (const id of ['gacha', 'poker', 'wheel', 'fuse', 'upgrade']) byId(id + '-status').textContent = '';
+  for (const id of ['gacha', 'poker', 'wheel', 'fuse', 'upgrade', 'calendar']) byId(id + '-status').textContent = '';
   byId('storage-message').hidden = true;
   byId('rng-admin-status').hidden = !enabled;
   byId('rng-admin-actions').hidden = !enabled;
@@ -1322,3 +1542,8 @@ renderMachine();
 renderHand();
 openScreen();
 setInterval(() => { if (screen === 'wheel') renderWheel(); }, 500);
+setInterval(() => {
+  if (screen !== 'map' && screen !== 'calendar') return;
+  if (screen === 'calendar' && calendarDay() !== lastCalendarDay) renderCalendar();
+  else updateCalendarClock();
+}, 1000);
