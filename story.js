@@ -3070,6 +3070,7 @@ for (const [index, { id, ...scene }] of nikitaDlc.entries()) {
 }
 scenes['nikita-dlc-end'] = { onlyEndCard: true, endCard: 'Продолжение следует', endCardLang: 'ru' };
 
+// Перед правками этого DLC прочитай сюжетные ограничения в DLSrequest.md.
 const dimaDlc = [
   {
     id: "after-museum",
