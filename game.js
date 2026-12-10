@@ -241,6 +241,7 @@ try {
 
 function applySoundSetting(muted) {
   muteSound.checked = muted;
+  window.holidayPlayer?.setMuted(muted);
   for (const audio of document.querySelectorAll('audio')) audio.muted = muted;
 }
 
@@ -903,7 +904,9 @@ function showScreen(screen, dlc, dlcSection) {
     if (!intertitle.hidden) intertitleAudio.pause();
     if (!sceneAudio.paused) sceneAudio.pause();
   }
+  if (screen !== 'story') showParcelMotion();
   catalog.hidden = screen !== 'catalog';
+  window.holidayPlayer?.updateVolume(screen !== 'catalog' || location.hash === '#rng');
   novel.hidden = screen === 'catalog';
   novelTabs.hidden = !hasGameAccess() || (screen !== 'menu' && screen !== 'details');
   gameAccessForm.hidden = hasGameAccess();
@@ -1675,6 +1678,22 @@ function lunchSceneLine(scene, progress) {
   return scene.line ?? '';
 }
 
+const parcelMotion = document.querySelector('#parcel-motion');
+
+function showParcelMotion(clip) {
+  parcelMotion.pause();
+  parcelMotion.hidden = true;
+  if (!clip || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (parcelMotion.hasAttribute('src')) parcelMotion.removeAttribute('src');
+    return;
+  }
+  const src = `assets/route/${clip}.webm`;
+  parcelMotion.src = src;
+  parcelMotion.play().then(() => {
+    if (parcelMotion.getAttribute('src') === src && !story.hidden) parcelMotion.hidden = false;
+  }).catch(() => {});
+}
+
 function renderScene(key, { phone, lunch, lunchArrival = false, remember = true } = {}) {
   rewardAudio.pause();
   clearSceneTimers();
@@ -1808,6 +1827,7 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   if (scene.waitForSound) continueButton.disabled = true;
   if (scene.quiz) renderPhoneRound();
   showScreen('story');
+  showParcelMotion(scene.motion);
   if (scene.autoAdvance && scene.next) {
     continueButton.disabled = true;
     sceneTimers.push(setTimeout(() => renderScene(scene.next), scene.autoAdvance));

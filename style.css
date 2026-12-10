@@ -237,7 +237,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .nav-link { color: var(--accent); text-decoration: none; font-weight: 700; padding: .55rem 0; }
 .nav-link:hover { text-decoration: underline; text-underline-offset: .25em; }
-.settings-trigger {
+.settings-trigger, .holiday-quick {
   min-height: 44px;
   padding: .4rem .7rem;
   border: 1px solid #624880;
@@ -2732,3 +2732,118 @@ h1, h2, h3, p { margin: 0; }
 .is-winner-line .lunch-poker-player { position: static; transform: none; }
 .is-winner-line .lunch-portrait { width: min(74%, 3.8rem); }
 .lunch-poker-player > span:last-child { max-width: 100%; overflow-wrap: anywhere; }
+
+/* Новогоднее оформление */
+:root {
+  --bg: #0c1527;
+  --panel: #151d31;
+  --edge: #3c5165;
+  --accent: #c9e6f4;
+  --winter-city: url("assets/winter-petersburg.webp");
+}
+
+body.rng, .catalog, .novel {
+  background:
+    linear-gradient(180deg, #0c1327b8, #0c1327ce 56%, #0c1327ec),
+    var(--winter-city) center / cover fixed no-repeat,
+    var(--bg);
+}
+
+.masthead::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 1.15rem;
+  height: 7px;
+  opacity: .8;
+  background: radial-gradient(circle, #f8d78e 1.5px, transparent 3.5px) 0 center / 22px 7px repeat-x;
+  pointer-events: none;
+}
+
+.holiday-quick {
+  position: absolute;
+  inset: .45rem auto auto 0;
+  color: #e0f2ff;
+}
+
+.holiday-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .44;
+}
+
+.holiday-snow::before, .holiday-snow::after {
+  content: "";
+  position: absolute;
+  inset: -320px -60px 0;
+  background:
+    radial-gradient(circle at 23px 60px, #fff 1.4px, transparent 2.4px),
+    radial-gradient(circle at 118px 28px, #dcf2ff 1px, transparent 2px),
+    radial-gradient(circle at 82px 162px, #fff 1.7px, transparent 2.8px),
+    radial-gradient(circle at 161px 221px, #fff 1px, transparent 2px),
+    radial-gradient(circle at 41px 264px, #dcefff 1.1px, transparent 2.4px);
+  background-size: 186px 320px;
+  animation: holiday-snowfall 17s linear infinite;
+}
+
+.holiday-snow::after {
+  opacity: .46;
+  background-position: 70px 146px, 90px 115px, 210px 53px, 29px -70px, 37px 52px;
+  animation-duration: 27s;
+  animation-delay: -12s;
+}
+
+@keyframes holiday-snowfall {
+  to { transform: translate(60px, 320px); }
+}
+
+body:has(.novel.is-playing) .holiday-snow, body:has(.novel.is-ending) .holiday-snow {
+  opacity: .22;
+}
+
+.holiday-music {
+  min-inline-size: 0;
+  margin: 1rem 0;
+  border: 1px solid var(--edge);
+  padding: .8rem 1rem;
+}
+
+.holiday-tracks {
+  display: grid;
+  gap: .4rem;
+  margin-bottom: .85rem;
+}
+
+.holiday-tracks label {
+  display: flex;
+  gap: .55rem;
+  align-items: baseline;
+}
+
+.holiday-music input { accent-color: #b6e4ff; }
+.holiday-tracks a { text-underline-offset: .15em; }
+.holiday-volume { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem .6rem; margin-bottom: .75rem; }
+.holiday-volume span { grid-column: 1 / -1; }
+.holiday-volume input { width: 100%; min-width: 0; }
+.holiday-volume output { min-width: 3.2em; text-align: right; }
+.holiday-status { color: var(--accent); margin: .4rem 0; }
+.holiday-status:empty { display: none; }
+.holiday-music small { display: block; margin-top: .5rem; color: var(--muted); }
+
+body.has-rng-frame { overflow: hidden; }
+.rng-frame { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%; border: 0; }
+
+#parcel-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-snow::before, .holiday-snow::after { animation: none; }
+}

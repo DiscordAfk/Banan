@@ -6,17 +6,19 @@
   <meta name="theme-color" content="#0c0b16">
   <meta name="description" content="Minigames — коллекция мини-игр. Первая игра — визуальная новелла «День Серёжи».">
   <title>Minigames</title>
-  <link rel="stylesheet" href="style.css?v=math-lesson">
-  <script src="story.js?v=dima-c137-release" defer></script>
+  <link rel="stylesheet" href="style.css?v=holiday-ozon">
+  <script src="story.js?v=holiday-ozon" defer></script>
   <script src="coastlines.js" defer></script>
   <script src="route-map.js" defer></script>
   <script src="access-code.js" defer></script>
-  <script src="game.js?v=new-year-2026" defer></script>
+  <script src="game.js?v=holiday-ozon" defer></script>
+  <script src="holiday.js?v=holiday-ozon" defer></script>
 </head>
 <body>
   <main id="catalog" class="catalog">
     <header class="masthead">
       <button class="nav-link settings-trigger" type="button" data-open-settings aria-haspopup="dialog">Настройки</button>
+      <button id="holiday-toggle" class="nav-link holiday-quick" type="button">♪ Музыка</button>
       <div class="masthead-rule" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="tetromino tetromino-left" aria-hidden="true"></div>
       <div class="tetromino tetromino-right" aria-hidden="true"></div>
@@ -276,6 +278,9 @@
                               <li>
                                 <div class="story-tree-node"><button class="story-point story-point-fork" type="button" data-story-start="ozon-decide" disabled><strong>Ангел или демон</strong></button></div>
                                 <ul class="story-branches story-endings" data-story-achievements="ozon-decide ozon-pin ozon-demon-grin" aria-label="Достижения ветки Ozon"></ul>
+                                <ul class="story-branches">
+                                  <li><div class="story-tree-node"><button class="story-point" type="button" data-story-start="ozon-parcel-vanish" disabled><strong>Покерный набор</strong></button></div></li>
+                                </ul>
                               </li>
                             </ul>
                           </li>
@@ -382,6 +387,7 @@
         <div class="story-picture" id="story-picture">
           <canvas id="route-map" width="960" height="540" role="img" hidden></canvas>
           <img id="scene-art" alt="">
+          <video id="parcel-motion" muted playsinline aria-hidden="true" hidden></video>
           <span id="lunch-glasses" class="lunch-glasses" aria-hidden="true" hidden><span>ПУТИН ПУТИН</span></span>
           <ul id="lunch-poker-seats" class="lunch-poker-seats" aria-label="Игроки за столом" hidden></ul>
           <div id="lunch-hotspots" class="lunch-hotspots" role="group" aria-label="Столы и собеседники" hidden></div>
@@ -675,6 +681,8 @@
     </header>
     <img id="ending-preview-art" alt="">
   </dialog>
+  <iframe id="rng-frame" class="rng-frame" title="Мини-игра RNG" data-src="rng.html?embedded=1" hidden></iframe>
+
   <dialog id="settings" class="settings-dialog" aria-labelledby="settings-title">
     <header class="settings-header">
       <h2 id="settings-title">Настройки</h2>
@@ -684,6 +692,17 @@
       <input id="mute-sound" type="checkbox">
       Отключить звук
     </label>
+    <fieldset class="holiday-music" data-holiday-music>
+      <legend>Новогодняя музыка</legend>
+      <div class="holiday-tracks" data-holiday-tracks></div>
+      <label class="holiday-volume"><span>Громкость музыки</span>
+        <input id="holiday-volume" type="range" min="0" max="100" step="1" data-holiday-volume>
+        <output for="holiday-volume"></output>
+      </label>
+      <button class="choice" type="button" data-holiday-toggle>Включить музыку</button>
+      <p class="holiday-status" data-holiday-status role="status"></p>
+      <small>Пробные фрагменты Apple Music</small>
+    </fieldset>
     <button id="request-progress-reset" class="choice settings-reset" type="button" aria-controls="progress-reset-confirmation" aria-expanded="false">Сбросить весь прогресс</button>
     <div id="progress-reset-confirmation" class="progress-reset-confirmation" hidden>
       <p>Удалить открытых персонажей, точки карты, достижения, концовки и последнее сохранение? Допуски к DLC сохранятся.</p>
@@ -720,5 +739,6 @@
       </div>
     </details>
   </dialog>
+  <div class="holiday-snow" aria-hidden="true"></div>
 </body>
 </html>

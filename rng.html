@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0b16">
   <title>RNG · Minigames</title>
-  <link rel="stylesheet" href="style.css?v=math-lesson">
+  <link rel="stylesheet" href="style.css?v=holiday-ozon">
   <link rel="stylesheet" href="rng.css?v=new-year-2026">
   <script src="story.js?v=school-intermediate-scenes" defer></script>
   <script src="access-code.js" defer></script>
   <script type="module" src="rng.js?v=new-year-2026"></script>
+  <script src="holiday.js?v=holiday-ozon" defer></script>
 </head>
 <body class="rng">
   <main class="rng-shell">
@@ -199,7 +200,18 @@
       <h2 id="rng-settings-title">Настройки RNG</h2>
       <button class="choice" id="rng-settings-close" type="button">Закрыть</button>
     </div>
-    <label class="volume-control" for="rng-volume">Громкость <input id="rng-volume" type="range" min="0" max="100" step="1"><output id="rng-volume-value" for="rng-volume"></output></label>
+    <label class="volume-control" for="rng-volume">Громкость эффектов <input id="rng-volume" type="range" min="0" max="100" step="1"><output id="rng-volume-value" for="rng-volume"></output></label>
+    <fieldset class="holiday-music" data-holiday-music>
+      <legend>Новогодняя музыка</legend>
+      <div class="holiday-tracks" data-holiday-tracks></div>
+      <label class="holiday-volume"><span>Громкость музыки</span>
+        <input id="holiday-volume-rng" type="range" min="0" max="100" step="1" data-holiday-volume>
+        <output for="holiday-volume-rng"></output>
+      </label>
+      <button class="choice" type="button" data-holiday-toggle>Включить музыку</button>
+      <p class="holiday-status" data-holiday-status role="status"></p>
+      <small>Пробные фрагменты Apple Music</small>
+    </fieldset>
     <details class="developer-tools" id="rng-developer-tools">
       <summary>Инструменты разработчика</summary>
       <form class="developer-form" id="rng-admin-form">
@@ -272,5 +284,6 @@
   <template id="art-poker"><i class="plinth"></i><i class="table-legs"></i><i class="felt"></i><i class="table-cards">♠ ♥</i><i class="table-chips"></i></template>
   <template id="art-fuse"><i class="plinth"></i><i class="fuse-base"></i><i class="fuse-pipes"></i><i class="fuse-ring">✧</i></template>
   <template id="art-wheel"><i class="plinth"></i><i class="wheel-stand"></i><i class="wheel-disc"></i><i class="wheel-pointer"></i></template>
+  <div class="holiday-snow" aria-hidden="true"></div>
 </body>
 </html>
