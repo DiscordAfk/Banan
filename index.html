@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#0c0b16">
   <meta name="description" content="Minigames — коллекция мини-игр. Первая игра — визуальная новелла «День Серёжи».">
   <title>Minigames</title>
-  <link rel="stylesheet" href="style.css?v=holiday-ozon">
-  <script src="story.js?v=holiday-ozon" defer></script>
+  <link rel="stylesheet" href="style.css?v=ozon-final">
+  <script src="story.js?v=ozon-final" defer></script>
   <script src="coastlines.js" defer></script>
   <script src="route-map.js" defer></script>
   <script src="access-code.js" defer></script>
-  <script src="game.js?v=holiday-ozon" defer></script>
+  <script src="game.js?v=ozon-final" defer></script>
   <script src="holiday.js?v=holiday-ozon" defer></script>
 </head>
 <body>
@@ -387,6 +387,7 @@
         <div class="story-picture" id="story-picture">
           <canvas id="route-map" width="960" height="540" role="img" hidden></canvas>
           <img id="scene-art" alt="">
+          <img id="parcel-memory" alt="" hidden>
           <video id="parcel-motion" muted playsinline aria-hidden="true" hidden></video>
           <span id="lunch-glasses" class="lunch-glasses" aria-hidden="true" hidden><span>ПУТИН ПУТИН</span></span>
           <ul id="lunch-poker-seats" class="lunch-poker-seats" aria-label="Игроки за столом" hidden></ul>
@@ -627,6 +628,7 @@
           <audio id="intertitle-audio" preload="none"></audio>
           <p id="intertitle-status" class="intertitle-status" role="status"></p>
         </section>
+        <audio id="parcel-wind" preload="none" loop></audio>
         <audio id="scene-audio" preload="none"></audio>
         <audio id="reward-audio" preload="none"></audio>
         <section id="holdem-panel" class="holdem-panel" aria-label="Карты в покере" hidden></section>

@@ -19,6 +19,7 @@ const lunchNames = document.querySelector('#lunch-names');
 const lunchHotspots = document.querySelector('#lunch-hotspots');
 const lunchPokerSeats = document.querySelector('#lunch-poker-seats');
 const lunchGlasses = document.querySelector('#lunch-glasses');
+const parcelWind = document.querySelector('#parcel-wind');
 const sceneAudio = document.querySelector('#scene-audio');
 const rewardAudio = document.querySelector('#reward-audio');
 const doorNameplate = document.querySelector('#door-nameplate');
@@ -903,8 +904,9 @@ function showScreen(screen, dlc, dlcSection) {
     stopRouteAnimation();
     if (!intertitle.hidden) intertitleAudio.pause();
     if (!sceneAudio.paused) sceneAudio.pause();
+    parcelWind.pause();
+    showParcelMotion();
   }
-  if (screen !== 'story') showParcelMotion();
   catalog.hidden = screen !== 'catalog';
   window.holidayPlayer?.updateVolume(screen !== 'catalog' || location.hash === '#rng');
   novel.hidden = screen === 'catalog';
@@ -961,7 +963,10 @@ function goBackScene() {
   if (previous) renderScene(previous.key, previous);
 }
 
+const parcelAssetVersion = '?v=ozon-final';
+
 function artPath(art) {
+  if (art.startsWith('ozon-parcel-')) return `assets/route/${art}.webp${parcelAssetVersion}`;
   if (art.startsWith('dlc/')) return `assets/${art}.webp`;
   let folder = 'route/';
   if (['wake', 'coffee', 'tea'].includes(art)) folder = '';
@@ -1679,19 +1684,36 @@ function lunchSceneLine(scene, progress) {
 }
 
 const parcelMotion = document.querySelector('#parcel-motion');
+const parcelMemory = document.querySelector('#parcel-memory');
 
-function showParcelMotion(clip) {
+function showParcelMotion(scene) {
   parcelMotion.pause();
   parcelMotion.hidden = true;
-  if (!clip || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  scenePicture.classList.remove('is-blinking');
+  const clip = scene?.motion;
+  if (!clip) {
     if (parcelMotion.hasAttribute('src')) parcelMotion.removeAttribute('src');
     return;
   }
-  const src = `assets/route/${clip}.webm`;
-  parcelMotion.src = src;
+  function finishBlinkWithoutVideo() {
+    if (activeScene !== scene || story.hidden || !scene.motionStartArt) return;
+    scenePicture.classList.add('is-blinking');
+    sceneArt.src = artPath(scene.art);
+    sceneTimers.push(setTimeout(() => {
+      sceneArt.decode().catch(() => {}).then(() => {
+        if (activeScene === scene && !story.hidden) scenePicture.classList.remove('is-blinking');
+      });
+    }, 140));
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (parcelMotion.hasAttribute('src')) parcelMotion.removeAttribute('src');
+    finishBlinkWithoutVideo();
+    return;
+  }
+  parcelMotion.src = `assets/route/${clip}.webm${parcelAssetVersion}`;
   parcelMotion.play().then(() => {
-    if (parcelMotion.getAttribute('src') === src && !story.hidden) parcelMotion.hidden = false;
-  }).catch(() => {});
+    if (activeScene === scene && !story.hidden) parcelMotion.hidden = false;
+  }).catch(finishBlinkWithoutVideo);
 }
 
 function renderScene(key, { phone, lunch, lunchArrival = false, remember = true } = {}) {
@@ -1785,6 +1807,8 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   scenePicture.classList.toggle('is-dull-view', scene.prop === 'dull-view');
   scenePicture.classList.toggle('is-rain-reveal', scene.prop === 'rain-reveal');
   scenePicture.classList.toggle('is-fainting', scene.prop === 'fainting');
+  scenePicture.dataset.parcelView = scene.parcelView ?? '';
+  scenePicture.toggleAttribute('data-parcel-scene', key.startsWith('ozon-parcel-'));
   scenePicture.classList.toggle('is-opening-eyes', scene.prop === 'opening-eyes');
   scenePicture.classList.toggle('is-pulling-back', scene.prop === 'pullback');
   doorNameplate.hidden = scene.prop !== 'door-nameplate';
@@ -1799,9 +1823,11 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   lessonClock.hidden = !scene.lessonClock;
   lessonClock.classList.remove('is-ticking');
   if (scene.art) {
-    sceneArt.src = artPath(scene.art);
+    sceneArt.src = artPath(scene.motionStartArt ?? scene.art);
     sceneArt.alt = scene.alt ?? '';
   }
+  parcelMemory.hidden = !scene.parcelMemory;
+  if (scene.parcelMemory) parcelMemory.src = artPath(scene.parcelMemory);
   renderLunch(scene, lunchProgress);
   renderSceneTitle(scene);
   sceneSpeaker.textContent = scene.prop === 'achievement' && developerMode && !developerSaveAchievements.checked
@@ -1827,7 +1853,12 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   if (scene.waitForSound) continueButton.disabled = true;
   if (scene.quiz) renderPhoneRound();
   showScreen('story');
-  showParcelMotion(scene.motion);
+  showParcelMotion(scene);
+  if (!scene.wind) parcelWind.pause();
+  else if (parcelWind.paused) {
+    if (!parcelWind.getAttribute('src')) parcelWind.src = `assets/route/parcel-wind.mp3${parcelAssetVersion}`;
+    parcelWind.play().catch(() => {});
+  }
   if (scene.autoAdvance && scene.next) {
     continueButton.disabled = true;
     sceneTimers.push(setTimeout(() => renderScene(scene.next), scene.autoAdvance));
@@ -1836,7 +1867,9 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   sceneAudio.loop = Boolean(scene.loopSound);
   stormLight.hidden = !scene.lightning;
   stormLight.classList.toggle('is-vanish', scene.lightning === 'vanish');
-  const sound = scene.sound ?? (scene.lightning ? 'assets/route/kirill-thunder.mp3' : null);
+  const sound = scene.sound?.startsWith('assets/route/parcel-')
+    ? scene.sound + parcelAssetVersion
+    : scene.sound ?? (scene.lightning ? 'assets/route/kirill-thunder.mp3' : null);
   if (sound) {
     if (sceneAudio.getAttribute('src') !== sound) sceneAudio.src = sound;
     sceneAudio.currentTime = 0;
