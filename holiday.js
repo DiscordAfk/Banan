@@ -3,31 +3,31 @@
     {
       "id": "jingle-bell-rock",
       "title": "Jingle Bell Rock — Bobby Helms",
-      "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f3/41/6f/f3416f25-5135-184c-1568-33a60ce0150d/mzaf_7684123531345864826.plus.aac.p.m4a",
+      "file": "assets/music/jingle-bell-rock.mp3",
       "source": "https://music.apple.com/us/album/jingle-bell-rock/1768182683?i=1768182689&uo=4"
     },
     {
       "id": "all-i-want",
       "title": "All I Want for Christmas Is You — Mariah Carey",
-      "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/df/93/49/df93491d-65a6-bb2d-eb03-9ad3b3d62438/mzaf_10792594730801509593.plus.aac.p.m4a",
+      "file": "assets/music/all-i-want.mp3",
       "source": "https://music.apple.com/us/album/all-i-want-for-christmas-is-you/585972750?i=585972803&uo=4"
     },
     {
       "id": "snowman",
       "title": "Snowman — Sia",
-      "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2e/4c/43/2e4c43fb-efc6-4ea4-ffd2-141511e9a69e/mzaf_11409859438872626218.plus.aac.p.m4a",
+      "file": "assets/music/snowman.mp3",
       "source": "https://music.apple.com/us/album/snowman/1440098012?i=1440098017&uo=4"
     },
     {
       "id": "last-christmas",
       "title": "Last Christmas — Wham!",
-      "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0a/59/f2/0a59f205-382d-f0a0-32ac-e7a61ad840d0/mzaf_7929677222644259686.plus.aac.p.m4a",
+      "file": "assets/music/last-christmas.mp3",
       "source": "https://music.apple.com/us/album/last-christmas-single-version/202117886?i=202117984&uo=4"
     },
     {
       "id": "rockin-around",
       "title": "Rockin’ Around the Christmas Tree — Brenda Lee",
-      "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b6/ff/a3/b6ffa3d2-5ec6-18fe-d003-fc3f9a6dcb4b/mzaf_2762704732138933406.plus.aac.p.m4a",
+      "file": "assets/music/rockin-around.mp3",
       "source": "https://music.apple.com/us/album/rockin-around-the-christmas-tree-single/1444032014?i=1444032015&uo=4"
     }
   ];
@@ -106,7 +106,7 @@
     if (next !== current) {
       current = next;
       sourceRevision += 1;
-      audio.src = next.preview;
+      audio.src = next.file;
     } else {
       audio.currentTime = 0;
     }
@@ -123,7 +123,7 @@
     if (!candidates.length) {
       audio.pause();
       clearSource();
-      status = selected.size ? 'Фрагменты сейчас недоступны.' : '';
+      status = selected.size ? 'Записи сейчас недоступны.' : '';
       publish();
       return;
     }
@@ -282,7 +282,7 @@
     if (trackTitle) new ResizeObserver(updateTitleScroll).observe(trackTitle.parentElement);
     audio.addEventListener('ended', advance);
     audio.addEventListener('error', () => {
-      if (audio.error && audio.currentSrc === current?.preview) skipUnavailable();
+      if (audio.error && audio.currentSrc === audio.src) skipUnavailable();
     });
     for (const event of ['playing', 'pause']) audio.addEventListener(event, publish);
     updateVolume();
