@@ -1835,7 +1835,7 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
     : scene.speaker ?? 'Серёжа';
   sceneLine.textContent = (!discoveredCharacters.has('diana') ? scene.unknownLine : undefined) ?? lunchSceneLine(scene, lunchProgress);
   sceneLine.hidden = !sceneLine.textContent || scene.callStage > 0 || scene.holdem?.layout === 'manga';
-  sceneLine.classList.toggle('has-lunch-aside', Boolean(scene.lunchAside));
+  sceneLine.classList.toggle('has-line-breaks', sceneLine.textContent.includes('\n'));
   sceneSpeaker.hidden = Boolean(scene.silentFrame);
   sceneTitle.hidden = Boolean(scene.silentFrame);
   choices.classList.toggle('choices-overlay', Boolean(scene.choiceOverlay));
@@ -1861,7 +1861,13 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   }
   if (scene.autoAdvance && scene.next) {
     continueButton.disabled = true;
-    sceneTimers.push(setTimeout(() => renderScene(scene.next), scene.autoAdvance));
+    sceneTimers.push(setTimeout(() => {
+      if (scene.prop === 'rewind') {
+        const choice = sceneHistory.findLastIndex(position => position.key === scene.next);
+        if (choice >= 0) sceneHistory.length = choice;
+      }
+      renderScene(scene.next);
+    }, scene.autoAdvance));
   }
   if (!sceneAudio.paused) sceneAudio.pause();
   sceneAudio.loop = Boolean(scene.loopSound);

@@ -1986,6 +1986,50 @@ h1, h2, h3, p { margin: 0; }
   min-height: 0;
   background: #000;
 }
+.story-picture.is-lunch-blackout:is([data-night-effect='denial'], [data-night-effect='reckoning'], [data-night-effect='three-hours'], [data-night-effect='rewind']) {
+  z-index: 9;
+}
+.story:has([data-night-effect='rewind']) #continue { visibility: hidden; }
+[data-night-effect='denial'] .night-clock-card,
+[data-night-effect='reckoning'] .night-clock-card {
+  white-space: pre-line;
+  text-wrap: balance;
+  font-size: clamp(.72rem, 3.2vw, 1.65rem);
+}
+[data-night-effect='reckoning'] .night-clock-card { color: #ffb9bc; }
+[data-night-effect='three-hours'] .night-clock-card {
+  animation: tea-title .5s 1.8s both;
+}
+@keyframes tea-title {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-night-effect='denial']::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: center / cover url("assets/dlc/dima/one-night.webp");
+    animation: tea-title .4s reverse both;
+  }
+  [data-night-effect='denial'] .night-clock-card { animation: tea-title .4s .4s both; }
+  [data-night-effect='reckoning'] .night-clock-card { animation: tea-title .55s both; }
+  [data-night-effect='room-reveal'] #scene-art { animation: tea-title 1s both; }
+  [data-night-effect='rewind']::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: center / cover no-repeat;
+    animation: tea-rewind 1.35s 2.75s both;
+  }
+  @keyframes tea-rewind {
+    0% { opacity: 0; background-image: url("assets/dlc/dima/shouldnt-have.webp"); }
+    15% { opacity: .8; transform: scale(1.09) skewX(-3deg); filter: grayscale(1); }
+    35% { background-image: url("assets/dlc/dima/where-is-the-kitchen.webp"); }
+    58% { transform: scale(1.04) skewX(2deg); filter: grayscale(.8) blur(2px); }
+    82%, 100% { opacity: 1; background-image: url("assets/dlc/dima/one-night.webp"); transform: none; filter: none; }
+  }
+}
 .lesson-clock {
   display: grid;
   aspect-ratio: 16 / 9;
@@ -2668,7 +2712,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .lunch-poker-player.is-lunch-winner > span:last-child { color: #ffdf90; }
 .lunch-poker-player.is-lunch-winner .lunch-portrait { border-color: #ffdc85; box-shadow: 0 0 1rem #ffcd64; }
-#scene-line.has-lunch-aside { white-space: pre-line; }
+#scene-line.has-line-breaks { white-space: pre-line; }
 
 @media (max-width: 42rem) {
   .story-picture.is-lunch-hall > #scene-art { min-height: 20rem; object-position: right center; }
