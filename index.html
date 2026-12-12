@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#0c0b16">
   <meta name="description" content="Minigames — коллекция мини-игр. Первая игра — визуальная новелла «День Серёжи».">
   <title>Minigames</title>
-  <link rel="stylesheet" href="style.css?v=holiday-full">
+  <link rel="stylesheet" href="style.css?v=holiday-audio">
   <script src="story.js?v=ozon-final" defer></script>
   <script src="coastlines.js" defer></script>
   <script src="route-map.js" defer></script>
   <script src="access-code.js" defer></script>
   <script src="game.js?v=ozon-final" defer></script>
-  <script src="holiday.js?v=holiday-full" defer></script>
+  <script src="holiday.js?v=holiday-audio" defer></script>
 </head>
 <body>
   <main id="catalog" class="catalog">
@@ -703,12 +703,7 @@
       </label>
       <button class="choice" type="button" data-holiday-toggle>Включить музыку</button>
       <p class="holiday-status" data-holiday-status role="status"></p>
-      <label class="holiday-source"><span>Записи</span>
-        <select data-holiday-mode>
-          <option value="full">Полные версии на YouTube</option>
-          <option value="preview">Фрагменты Apple Music</option>
-        </select>
-      </label>
+      <small>Пробные фрагменты Apple Music</small>
     </fieldset>
     <button id="request-progress-reset" class="choice settings-reset" type="button" aria-controls="progress-reset-confirmation" aria-expanded="false">Сбросить весь прогресс</button>
     <div id="progress-reset-confirmation" class="progress-reset-confirmation" hidden>
@@ -746,14 +741,15 @@
       </div>
     </details>
   </dialog>
-  <aside class="holiday-video" data-holiday-video aria-label="Музыка на YouTube" hidden>
-    <div class="holiday-video-controls">
-      <a class="nav-link" data-holiday-video-link target="_blank" rel="noopener">На YouTube</a>
-      <button class="nav-link" type="button" data-holiday-preview>Фрагменты</button>
-      <button class="nav-link" type="button" data-holiday-close>Закрыть</button>
+  <aside class="holiday-transport" data-holiday-transport aria-label="Музыкальный плеер" hidden>
+    <div class="holiday-track-line" aria-live="polite">
+      <span data-holiday-track-title></span>
     </div>
-    <div data-holiday-video-mount></div>
-    <p data-holiday-video-status role="status"></p>
+    <div class="holiday-transport-controls">
+      <button type="button" data-holiday-previous aria-label="Предыдущая песня" title="Предыдущая песня">⏮</button>
+      <button type="button" data-holiday-pause aria-label="Воспроизвести" title="Воспроизвести">▶</button>
+      <button type="button" data-holiday-next aria-label="Следующая песня" title="Следующая песня">⏭</button>
+    </div>
   </aside>
   <div class="holiday-snow" aria-hidden="true"></div>
 </body>

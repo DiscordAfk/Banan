@@ -4,40 +4,35 @@
       "id": "jingle-bell-rock",
       "title": "Jingle Bell Rock — Bobby Helms",
       "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f3/41/6f/f3416f25-5135-184c-1568-33a60ce0150d/mzaf_7684123531345864826.plus.aac.p.m4a",
-      "video": "fyEAX7Cd3OE"
+      "source": "https://music.apple.com/us/album/jingle-bell-rock/1768182683?i=1768182689&uo=4"
     },
     {
       "id": "all-i-want",
       "title": "All I Want for Christmas Is You — Mariah Carey",
       "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/df/93/49/df93491d-65a6-bb2d-eb03-9ad3b3d62438/mzaf_10792594730801509593.plus.aac.p.m4a",
-      "video": "aAkMkVFwAoo"
+      "source": "https://music.apple.com/us/album/all-i-want-for-christmas-is-you/585972750?i=585972803&uo=4"
     },
     {
       "id": "snowman",
       "title": "Snowman — Sia",
       "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2e/4c/43/2e4c43fb-efc6-4ea4-ffd2-141511e9a69e/mzaf_11409859438872626218.plus.aac.p.m4a",
-      "video": "gset79KMmt0"
+      "source": "https://music.apple.com/us/album/snowman/1440098012?i=1440098017&uo=4"
     },
     {
       "id": "last-christmas",
       "title": "Last Christmas — Wham!",
       "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0a/59/f2/0a59f205-382d-f0a0-32ac-e7a61ad840d0/mzaf_7929677222644259686.plus.aac.p.m4a",
-      "video": "E8gmARGvPlI"
+      "source": "https://music.apple.com/us/album/last-christmas-single-version/202117886?i=202117984&uo=4"
     },
     {
       "id": "rockin-around",
       "title": "Rockin’ Around the Christmas Tree — Brenda Lee",
       "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b6/ff/a3/b6ffa3d2-5ec6-18fe-d003-fc3f9a6dcb4b/mzaf_2762704732138933406.plus.aac.p.m4a",
-      "video": "1qYz7rfgLWE"
+      "source": "https://music.apple.com/us/album/rockin-around-the-christmas-tree-single/1444032014?i=1444032015&uo=4"
     }
   ];
   const controls = document.querySelector('[data-holiday-music]');
   const frame = document.querySelector('#rng-frame');
-  const videoDock = document.querySelector('[data-holiday-video]');
-  const videoMount = videoDock.querySelector('[data-holiday-video-mount]');
-  const videoStatus = videoDock.querySelector('[data-holiday-video-status]');
-  const videoLink = videoDock.querySelector('[data-holiday-video-link]');
-  const ytApi = 'https://www.youtube.com/iframe_api';
   const insideRng = new URLSearchParams(location.search).has('embedded') && window.parent !== window;
   const settingsKey = 'minigames.holiday-music';
   const soundKey = 'minigames.settings.mute-sound';
@@ -53,7 +48,6 @@
 
   const saved = readSettings();
   let selected = new Set(Array.isArray(saved.tracks) ? saved.tracks.filter((id) => knownIds.has(id)) : knownIds);
-  let mode = saved.mode === 'preview' ? 'preview' : 'full';
   let volume = Number.isFinite(saved.volume) ? Math.min(100, Math.max(0, saved.volume)) : 42;
   let muted = false;
   try { muted = localStorage.getItem(soundKey) === '1'; } catch {}
@@ -62,184 +56,30 @@
   const failed = new Set();
   const audio = new Audio();
   audio.preload = 'none';
+  const back = [];
+  const forward = [];
   let current;
   let sourceRevision = 0;
   let requested = false;
   let status = '';
-  let youtubeApi;
-  let playerFrame;
-  let playerHandle;
-  let youtube;
-  let loadedVideo;
-  let fullPlaying = false;
-  let fullLoading = false;
-  let fullTimeout;
 
   function updateVolume(ducked = location.hash === '#rng' || !document.querySelector('#catalog') || document.querySelector('#catalog').hidden) {
-    const level = volume * (ducked ? 0.62 : 1);
-    audio.volume = level / 100;
+    audio.volume = volume / 100 * (ducked ? 0.62 : 1);
     audio.muted = muted;
-    youtube?.setVolume(Math.round(level));
-    if (muted) youtube?.mute();
-    else youtube?.unMute();
   }
 
   function publish() {
-    const playing = Boolean(current) && (mode === 'full' ? fullPlaying : requested && !audio.paused);
-    const state = { selected, volume, mode, playing, loading: mode === 'full' && fullLoading, current, status };
-    videoStatus.textContent = status || current?.title || '';
-    if (current) videoLink.href = `https://www.youtube.com/watch?v=${current.video}`;
+    const state = { selected, volume, playing: requested && Boolean(current) && !audio.paused, current, status };
     for (const listener of listeners) listener(state);
   }
 
   function save() {
-    try { localStorage.setItem(settingsKey, JSON.stringify({ tracks: [...selected], volume, mode })); } catch {}
+    try { localStorage.setItem(settingsKey, JSON.stringify({ tracks: [...selected], volume })); } catch {}
     updateVolume();
     publish();
   }
 
-  function loadYouTubeApi() {
-    if (window.YT?.Player) return Promise.resolve(window.YT);
-    if (youtubeApi) return youtubeApi;
-    youtubeApi = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      const timer = setTimeout(fail, 7000);
-      function fail() {
-        clearTimeout(timer);
-        script.remove();
-        delete window.onYouTubeIframeAPIReady;
-        reject(new Error('YouTube player API unavailable'));
-      }
-      window.onYouTubeIframeAPIReady = () => {
-        clearTimeout(timer);
-        resolve(window.YT);
-      };
-      script.src = ytApi;
-      script.onerror = fail;
-      document.head.append(script);
-    }).catch((error) => {
-      youtubeApi = undefined;
-      throw error;
-    });
-    return youtubeApi;
-  }
-
-  function showVideoDock() {
-    videoDock.hidden = false;
-    document.body.classList.add('has-holiday-video');
-  }
-
-  function closeVideo() {
-    clearTimeout(fullTimeout);
-    const previous = playerHandle;
-    playerHandle = undefined;
-    youtube = undefined;
-    loadedVideo = undefined;
-    playerFrame = undefined;
-    fullPlaying = false;
-    fullLoading = false;
-    previous?.destroy();
-    videoMount.replaceChildren();
-    videoDock.hidden = true;
-    document.body.classList.remove('has-holiday-video');
-  }
-
-  function startFull(restart) {
-    clearTimeout(fullTimeout);
-    if (!requested || !current) return;
-    if (youtube) {
-      fullLoading = true;
-      fullPlaying = false;
-      const video = current.video;
-      updateVolume();
-      if (loadedVideo !== video || restart) {
-        loadedVideo = video;
-        youtube.loadVideoById(video);
-      } else {
-        youtube.playVideo();
-      }
-      fullTimeout = setTimeout(fullUnavailable, 9000);
-      return;
-    }
-    if (playerFrame) closeVideo();
-    const iframe = document.createElement('iframe');
-    const embed = new URL(`https://www.youtube-nocookie.com/embed/${current.video}`);
-    embed.search = new URLSearchParams({ enablejsapi: '1', origin: location.origin, playsinline: '1', rel: '0' });
-    if (muted || !volume) embed.searchParams.set('mute', '1');
-    iframe.src = embed.href;
-    iframe.title = 'Новогодняя музыка на YouTube';
-    iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    iframe.allowFullscreen = true;
-    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-    playerFrame = iframe;
-    fullLoading = true;
-    videoMount.replaceChildren(iframe);
-    showVideoDock();
-    fullTimeout = setTimeout(fullUnavailable, 9000);
-    loadYouTubeApi().then((api) => {
-      if (playerFrame !== iframe) return;
-      playerHandle = new api.Player(iframe, {
-        events: {
-          onReady(event) {
-            if (playerFrame !== iframe) return;
-            youtube = event.target;
-            loadedVideo = iframe.src.split('/').at(-1).split('?')[0];
-            startFull(false);
-          },
-          onStateChange(event) {
-            if (playerFrame !== iframe) return;
-            const video = event.target.getVideoData?.()?.video_id;
-            if (video && video !== current?.video) return;
-            const state = event.data;
-            if (state === api.PlayerState.PLAYING) {
-              clearTimeout(fullTimeout);
-              requested = true;
-              fullPlaying = true;
-              fullLoading = false;
-              status = '';
-              updateVolume();
-            } else if (state === api.PlayerState.ENDED && requested) {
-              advance();
-              return;
-            } else if (state === api.PlayerState.PAUSED) {
-              clearTimeout(fullTimeout);
-              if (!fullLoading) requested = false;
-              fullPlaying = false;
-              fullLoading = false;
-            }
-            publish();
-          },
-          onError(event) {
-            const video = event.target.getVideoData?.()?.video_id;
-            if (playerFrame === iframe && requested && (!video || video === current?.video)) skipUnavailable();
-          },
-          onAutoplayBlocked() {
-            if (playerFrame !== iframe) return;
-            clearTimeout(fullTimeout);
-            fullLoading = false;
-            status = 'Нажмите ▶ на видео YouTube.';
-            publish();
-          },
-        },
-      });
-    }).catch(() => {
-      if (playerFrame === iframe) fullUnavailable('Очередь YouTube недоступна. Можно запустить видео вручную или включить фрагменты.');
-    });
-  }
-
-  function fullUnavailable(message = 'YouTube не загрузился. Можно открыть видео или включить фрагменты.') {
-    clearTimeout(fullTimeout);
-    fullLoading = false;
-    fullPlaying = false;
-    status = message;
-    publish();
-  }
-
-  function play(restart = false) {
-    if (mode === 'full') {
-      startFull(restart);
-      return;
-    }
+  function play() {
     const revision = sourceRevision;
     audio.play().catch((error) => {
       if (!requested || revision !== sourceRevision || error.name === 'AbortError') return;
@@ -252,38 +92,53 @@
     });
   }
 
-  function clearSource() {
-    audio.pause();
-    audio.removeAttribute('src');
-    if (!videoDock.hidden) closeVideo();
-    current = undefined;
-    requested = false;
-    sourceRevision += 1;
+  function isAvailable({ id }) {
+    return selected.has(id) && !failed.has(id) && id !== current?.id;
+  }
+
+  function popTrack(history) {
+    let candidate = history.pop();
+    while (candidate && !isAvailable(candidate)) candidate = history.pop();
+    return candidate;
+  }
+
+  function loadTrack(next) {
+    if (next !== current) {
+      current = next;
+      sourceRevision += 1;
+      audio.src = next.preview;
+    } else {
+      audio.currentTime = 0;
+    }
+    status = '';
+    if (requested) play();
+    publish();
   }
 
   function advance() {
+    const queued = popTrack(forward);
     const available = tracks.filter(({ id }) => selected.has(id) && !failed.has(id));
     const different = available.filter(({ id }) => id !== current?.id);
     const candidates = selected.size > 1 ? different : available;
     if (!candidates.length) {
+      audio.pause();
       clearSource();
-      status = selected.size ? 'Выбранные записи сейчас недоступны.' : '';
-      if (mode === 'full' && selected.size) showVideoDock();
+      status = selected.size ? 'Фрагменты сейчас недоступны.' : '';
       publish();
       return;
     }
-    const next = candidates[Math.floor(Math.random() * candidates.length)];
-    const restart = next === current;
-    if (!restart) {
-      current = next;
-      sourceRevision += 1;
-      if (mode === 'preview') audio.src = next.preview;
-    } else if (mode === 'preview') {
-      audio.currentTime = 0;
+    const next = queued ?? candidates[Math.floor(Math.random() * candidates.length)];
+    if (next !== current && current && selected.has(current.id) && !failed.has(current.id)) {
+      back.push(current);
+      if (back.length > 50) back.shift();
     }
-    status = '';
-    if (requested) play(restart);
-    publish();
+    loadTrack(next);
+  }
+
+  function clearSource() {
+    audio.removeAttribute('src');
+    current = undefined;
+    sourceRevision += 1;
   }
 
   function skipUnavailable() {
@@ -295,10 +150,7 @@
   function start() {
     requested = true;
     if (!current) advance();
-    else {
-      play();
-      publish();
-    }
+    else play();
   }
 
   const ownPlayer = {
@@ -308,39 +160,31 @@
       return () => listeners.delete(listener);
     },
     toggle() {
-      if (mode === 'full' ? fullPlaying || fullLoading : requested && !audio.paused) {
+      if (requested && !audio.paused) {
         requested = false;
-        if (mode === 'full') {
-          clearTimeout(fullTimeout);
-          fullLoading = false;
-          fullPlaying = false;
-          if (youtube) youtube.pauseVideo();
-          else closeVideo();
-        } else audio.pause();
-        status = '';
+        audio.pause();
         publish();
       } else {
         failed.clear();
         start();
       }
     },
+    previous() {
+      if (!current) return;
+      const previous = popTrack(back);
+      if (previous) forward.push(current);
+      loadTrack(previous ?? current);
+    },
+    next: advance,
     select(id, enabled) {
       if (enabled) {
         selected.add(id);
         failed.delete(id);
       } else selected.delete(id);
       if (requested && (!current || !selected.has(current.id))) advance();
-      else if (current && !selected.has(current.id)) clearSource();
-      save();
-    },
-    setMode(next, startNow = false) {
-      if (mode === next) return;
-      const resume = requested || startNow;
-      clearSource();
-      failed.clear();
-      mode = next;
-      status = '';
-      if (resume && selected.size) start();
+      else if (current && !selected.has(current.id)) {
+        clearSource();
+      }
       save();
     },
     setVolume(value) {
@@ -360,12 +204,23 @@
   const trackList = controls.querySelector('[data-holiday-tracks]');
   const volumeInput = controls.querySelector('[data-holiday-volume]');
   const volumeOutput = controls.querySelector('output');
-  const modeInput = controls.querySelector('[data-holiday-mode]');
   const toggleButton = controls.querySelector('[data-holiday-toggle]');
   const quickToggle = document.querySelector('#holiday-toggle');
   const nowPlaying = controls.querySelector('[data-holiday-status]');
   const trackInputs = new Map();
-  let canPause = false;
+  const transport = document.querySelector('[data-holiday-transport]');
+  const trackTitle = transport?.querySelector('[data-holiday-track-title]');
+  const transportToggle = transport?.querySelector('[data-holiday-pause]');
+  const previousButton = transport?.querySelector('[data-holiday-previous]');
+  const nextButton = transport?.querySelector('[data-holiday-next]');
+
+  function updateTitleScroll() {
+    const line = trackTitle.parentElement;
+    const overflow = Math.max(0, trackTitle.scrollWidth - line.clientWidth);
+    trackTitle.style.setProperty('--track-overflow', `${overflow}px`);
+    trackTitle.classList.toggle('is-scrolling', overflow > 1);
+  }
+
 
   for (const track of tracks) {
     const row = document.createElement('label');
@@ -375,7 +230,7 @@
     input.setAttribute('aria-label', track.title);
     input.addEventListener('change', () => player.select(track.id, input.checked));
     link.textContent = track.title;
-    link.href = `https://www.youtube.com/watch?v=${track.video}`;
+    link.href = track.source;
     link.target = '_blank';
     link.rel = 'noopener';
     row.append(input, link);
@@ -386,40 +241,46 @@
   const unsubscribe = player.subscribe((state) => {
     for (const [id, input] of trackInputs) input.checked = state.selected.has(id);
     volumeInput.value = state.volume;
-    modeInput.value = state.mode;
     volumeOutput.textContent = state.volume + '%';
     nowPlaying.textContent = state.status || (state.playing ? state.current.title : '');
-    canPause = state.playing || state.loading;
-    toggleButton.textContent = canPause ? 'Пауза' : 'Включить музыку';
+    toggleButton.textContent = state.playing ? 'Пауза' : 'Включить музыку';
     toggleButton.disabled = !state.selected.size;
+    if (transport && player === ownPlayer) {
+      transport.hidden = !state.current && !state.status;
+      document.body.classList.toggle('has-holiday-transport', !transport.hidden);
+      const title = state.current?.title || state.status;
+      if (trackTitle.textContent !== title) {
+        trackTitle.textContent = title;
+        trackTitle.title = title;
+      }
+      updateTitleScroll();
+      const action = state.playing ? 'Пауза' : 'Воспроизвести';
+      transportToggle.textContent = state.playing ? 'Ⅱ' : '▶';
+      transportToggle.setAttribute('aria-label', action);
+      transportToggle.title = action;
+      transportToggle.disabled = !state.selected.size;
+      previousButton.disabled = !state.current;
+      nextButton.disabled = !state.selected.size;
+    }
     if (quickToggle) {
-      quickToggle.textContent = state.playing || state.loading ? '♪ Пауза' : '♪ Музыка';
+      quickToggle.textContent = state.playing ? '♪ Пауза' : '♪ Музыка';
       quickToggle.disabled = !state.selected.size;
     }
   });
 
   volumeInput.addEventListener('input', () => player.setVolume(Number(volumeInput.value)));
-  modeInput.addEventListener('change', () => {
-    if (modeInput.value === 'full' && canPause) controls.closest('dialog')?.close();
-    player.setMode(modeInput.value);
-  });
-  toggleButton.addEventListener('click', () => {
-    if (modeInput.value === 'full' && !canPause) controls.closest('dialog')?.close();
-    player.toggle();
-  });
+  toggleButton.addEventListener('click', () => player.toggle());
   quickToggle?.addEventListener('click', () => player.toggle());
 
   if (player === ownPlayer) {
-    videoDock.querySelector('[data-holiday-preview]').addEventListener('click', () => player.setMode('preview', true));
-    videoDock.querySelector('[data-holiday-close]').addEventListener('click', () => {
-      requested = false;
-      closeVideo();
-      status = '';
-      publish();
+    previousButton?.addEventListener('click', () => player.previous());
+    transportToggle?.addEventListener('click', () => player.toggle());
+    nextButton?.addEventListener('click', () => {
+      if (current) player.next();
+      else player.toggle();
     });
-    audio.addEventListener('ended', () => {
-      if (mode === 'preview') advance();
-    });
+    if (trackTitle) new ResizeObserver(updateTitleScroll).observe(trackTitle.parentElement);
+    audio.addEventListener('ended', advance);
     audio.addEventListener('error', () => {
       if (audio.error && audio.currentSrc === current?.preview) skipUnavailable();
     });
@@ -430,8 +291,8 @@
     });
     function startOnInteraction(event) {
       document.removeEventListener('click', startOnInteraction);
-      if (event.target.closest?.('[data-holiday-music], #holiday-toggle')) return;
-      if (mode === 'preview' && !requested && !muted && selected.size && volume) start();
+      if (event.target.closest?.('[data-holiday-music], [data-holiday-transport], #holiday-toggle')) return;
+      if (!requested && !muted && selected.size && volume) start();
     }
     document.addEventListener('click', startOnInteraction);
   }
