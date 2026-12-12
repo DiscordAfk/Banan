@@ -67,6 +67,7 @@ const dlcAchievementProgress = document.querySelector('#dlc-achievement-progress
 const dlcAchievementsEmpty = document.querySelector('#dlc-achievements-empty');
 const dlcCheckpoints = new Set(downloadableStories
   .flatMap(({ roadmap = [] }) => roadmap.slice(1))
+  .flatMap(point => [point, ...(point.branches ?? [])])
   .map(({ scene }) => scene)
   .filter(Boolean));
 const dlcSections = {
@@ -213,6 +214,26 @@ const endingsStorageKey = `${gameStoragePrefix}endings`;
 const decisionStorageKey = `${gameStoragePrefix}last-decision`;
 const storyStartStoragePrefix = `${gameStoragePrefix}story-start.`;
 const dlcStoragePrefix = `${gameStoragePrefix}dlc.`;
+const dimaEndingKey = `${gameStoragePrefix}dima-ending`;
+let lastDimaEnding;
+
+function rememberDimaEnding(ending) {
+  if (developerMode) return;
+  lastDimaEnding = ending;
+  try {
+    localStorage.setItem(dimaEndingKey, ending);
+  } catch {
+    // Keep this ending for the current visit even without persistent storage.
+  }
+}
+
+function nastyaWasErased() {
+  try {
+    return (lastDimaEnding ?? localStorage.getItem(dimaEndingKey)) === 'erase';
+  } catch {
+    return lastDimaEnding === 'erase';
+  }
+}
 const characterStoragePrefix = `${gameStoragePrefix}character.`;
 const dianaAliasStorageKey = `${characterStoragePrefix}diana-alias`;
 const mutedSoundStorageKey = 'minigames.settings.mute-sound';
@@ -509,13 +530,13 @@ function renderDlcMenu(dlc, section) {
 
 function renderDlcRoadmap(dlc) {
   readAchievements(dlc.achievements ?? []);
-  const root = dlc.roadmap.reduceRight((next, { scene, reward, reachedBy }, index) => {
+  function makePoint(next, { scene, reward, reachedBy, branches = [] }, index) {
     const item = document.createElement('li');
     const node = document.createElement('div');
     node.className = 'story-tree-node';
     const button = document.createElement('button');
     button.className = 'story-point';
-    button.classList.toggle('story-point-fork', index === 0);
+    button.classList.toggle('story-point-fork', index === 0 || branches.length > 0);
     button.type = 'button';
     const data = scenes[scene];
     if (data?.art) {
@@ -535,22 +556,24 @@ function renderDlcRoadmap(dlc) {
     button.addEventListener('click', () => playDlc(dlc, scene));
     node.append(button);
     item.append(node);
-    if (next || reward) {
-      const branches = document.createElement('ol');
-      branches.className = 'story-branches';
-      if (next) branches.append(next);
+    if (next || reward || branches.length) {
+      const children = document.createElement('ol');
+      children.className = 'story-branches';
+      if (next) children.append(next);
+      for (const point of branches) children.append(makePoint(null, point, index + 1));
       if (reward) {
         const leaf = document.createElement('li');
         leaf.className = 'story-endings';
         const card = rewardCard(reward, allBranchesOpen() || unlockedAchievements.has(reward.id), 'h4', true);
         card.classList.add('story-tree-node');
         leaf.append(card);
-        branches.append(leaf);
+        children.append(leaf);
       }
-      item.append(branches);
+      item.append(children);
     }
     return item;
-  }, null);
+  }
+  const root = dlc.roadmap.reduceRight(makePoint, null);
   dlcRoadmap.replaceChildren(...(root ? [root] : []));
 }
 
@@ -1719,9 +1742,10 @@ function showParcelMotion(scene) {
 function renderScene(key, { phone, lunch, lunchArrival = false, remember = true } = {}) {
   rewardAudio.pause();
   clearSceneTimers();
-  const scene = activeCharacterStory?.nextByScene
+  let scene = activeCharacterStory?.nextByScene
     ? { ...scenes[key], next: activeCharacterStory.nextByScene.get(key) }
     : scenes[key];
+  if (scene.afterErasure && nastyaWasErased()) scene = { ...scene, next: scene.afterErasure };
   activeScene = scene;
   const lunchProgress = restoreLunchProgress(lunch);
   activePosition = { key, lunch: lunchProgress };
@@ -1822,6 +1846,9 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
 
   lessonClock.hidden = !scene.lessonClock;
   lessonClock.classList.remove('is-ticking');
+  scenePicture.classList.toggle('is-dissolving', Boolean(scene.dissolveFrom));
+  if (scene.dissolveFrom) scenePicture.style.setProperty('--before-dissolve', `url("${artPath(scene.dissolveFrom)}")`);
+  else scenePicture.style.removeProperty('--before-dissolve');
   if (scene.art) {
     sceneArt.src = artPath(scene.motionStartArt ?? scene.art);
     sceneArt.alt = scene.alt ?? '';
@@ -2033,6 +2060,7 @@ document.querySelector('#blender-notification').addEventListener('click', () => 
 function showEndCard(scene) {
   updateSceneBack();
   const inDlc = activeCharacterStory?.dlc;
+  if (inDlc && scene.dimaEnding) rememberDimaEnding(scene.dimaEnding);
   const character = activeCharacterStory && !inDlc && characterStories[activeCharacterStory.id];
   const next = activeCharacterStory ? undefined : scene.afterEndCard;
   const artwork = character ? undefined : scene.endCardArt;
@@ -2154,8 +2182,8 @@ function getDlcSceneKeys(dlc) {
     const key = pending.pop();
     if (!key || visited.has(key) || !Object.hasOwn(scenes, key)) continue;
     visited.add(key);
-    const { next, afterEndCard, options = [] } = scenes[key];
-    pending.push(afterEndCard, ...options.map(([, target]) => target).reverse(), next);
+    const { next, afterEndCard, afterErasure, options = [] } = scenes[key];
+    pending.push(afterEndCard, afterErasure, ...options.map(([, target]) => target).reverse(), next);
   }
   return visited;
 }
@@ -2312,6 +2340,7 @@ window.addEventListener('storage', (event) => {
     restartAtCatalog();
     return;
   }
+  if (event.key === dimaEndingKey) lastDimaEnding = event.newValue;
   if (event.key === dianaAliasStorageKey) {
     dianaAlias = event.newValue;
   } else if (event.key?.startsWith(characterStoragePrefix)) {

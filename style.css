@@ -266,6 +266,21 @@ h1, h2, h3, p { margin: 0; }
 .story-picture img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
 .story-picture.is-achievement, .story-picture.is-ripple-collapse { background: #000; }
 .story-picture.is-ripple-collapse { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .story-picture.is-dissolving::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--before-dissolve) center / contain no-repeat;
+    animation: fade-to-dust 2.4s ease-in-out both;
+  }
+  @keyframes fade-to-dust {
+    0%, 10% { opacity: 1; }
+    55% { opacity: .48; filter: brightness(1.35) sepia(.35); }
+    100% { opacity: 0; }
+  }
+}
 .is-ripple-collapse > #scene-art { animation: ripple-collapse 1.25s ease-in both; }
 @keyframes ripple-collapse {
   0% { transform: scale(1); }
