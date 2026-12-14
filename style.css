@@ -264,6 +264,41 @@ h1, h2, h3, p { margin: 0; }
 .story { max-width: 960px; margin-inline: auto; border: 1px solid #513e70; background: var(--panel); }
 .story-picture { background: #100c1f; }
 .story-picture img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+#vova-live {
+  position: absolute;
+  inset: 3%;
+  pointer-events: none;
+  color: #fff;
+  font-size: clamp(.8rem, 1.7vw, 1.1rem);
+}
+.vova-audience, #vova-message {
+  position: absolute;
+  width: fit-content;
+  max-width: 100%;
+  background: #100c20ed;
+  border: 1px solid #aa8ad780;
+  box-shadow: 0 3px 12px #10071955;
+}
+.vova-audience {
+  display: flex;
+  align-items: center;
+  font-size: .9em;
+}
+.vova-audience b {
+  padding: .36em .64em;
+  background: #b51a45;
+  font-size: .88em;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.vova-audience span { padding-inline: .65em; }
+#vova-message {
+  bottom: 0;
+  padding: .42em .74em;
+  border-left: 3px solid #c198f4;
+}
+#vova-message strong { margin-right: .4em; color: #d3acff; }
+
 .story-picture.is-achievement, .story-picture.is-ripple-collapse { background: #000; }
 .story-picture.is-ripple-collapse { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
@@ -2998,3 +3033,13 @@ body:has(.novel.is-playing .story-picture[data-parcel-scene]) .holiday-snow {
 
 body.has-holiday-transport:not(.has-rng-frame) { padding-bottom: 5.2rem; }
 body.has-holiday-transport .rng-frame { height: calc(100% - 5.2rem); }
+
+/* On narrow screens the player needs its own row below Vova's dialogue. */
+@media (max-width: 1150px) {
+  body.has-holiday-transport:has(.novel:is(.is-playing, .is-ending) #scene-art[src^="assets/dlc/vova/"]) {
+    position: relative;
+  }
+  .novel:is(.is-playing, .is-ending):has(#scene-art[src^="assets/dlc/vova/"]) ~ .holiday-transport {
+    position: absolute;
+  }
+}

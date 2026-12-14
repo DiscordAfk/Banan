@@ -1739,6 +1739,22 @@ function showParcelMotion(scene) {
   }).catch(finishBlinkWithoutVideo);
 }
 
+const vovaLive = document.querySelector('#vova-live');
+const vovaViewers = document.querySelector('#vova-viewers');
+const vovaMessage = document.querySelector('#vova-message');
+
+function renderVovaStream({ viewers, chatMessage }) {
+  vovaLive.hidden = viewers === undefined;
+  if (vovaLive.hidden) return;
+  vovaViewers.textContent = 'Зрителей: ' + viewers;
+  vovaMessage.hidden = !chatMessage;
+  if (chatMessage) {
+    const [author, message] = chatMessage;
+    vovaMessage.querySelector('strong').textContent = author;
+    vovaMessage.querySelector('span').textContent = message;
+  }
+}
+
 function renderScene(key, { phone, lunch, lunchArrival = false, remember = true } = {}) {
   rewardAudio.pause();
   clearSceneTimers();
@@ -1758,6 +1774,7 @@ function renderScene(key, { phone, lunch, lunchArrival = false, remember = true 
   renderIntertitle(scene);
   renderWorkCall(scene);
   renderNightProps(scene);
+  renderVovaStream(scene);
   renderNightVoice(scene.nightVoice, scene.voiceRoster);
   const blenderStage = scene.blenderStage;
   blenderLaunch.hidden = blenderStage !== 'launch';
