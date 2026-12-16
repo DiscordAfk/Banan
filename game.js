@@ -59,7 +59,7 @@ const dlcCardTemplate = document.querySelector('#dlc-card-template');
 const dlcMenuPanel = document.querySelector('#dlc-menu-panel');
 const dlcOverview = document.querySelector('#dlc-overview');
 const dlcMenuTitle = document.querySelector('#dlc-menu-title');
-const dlcMenuCover = document.querySelector('#dlc-menu-cover');
+const dlcMenuCover = dlcOverview.querySelector('.cover');
 const playDlcButton = document.querySelector('#play-dlc');
 const dlcRoadmap = document.querySelector('#dlc-roadmap');
 const dlcAchievementList = document.querySelector('#dlc-achievement-list');
@@ -508,7 +508,12 @@ function renderDlcMenu(dlc, section) {
   if (!section) {
     const firstScene = dlc.roadmap[0].scene;
     dlcMenuTitle.textContent = dlc.title;
-    dlcMenuCover.src = artPath(scenes[firstScene].art);
+    // Reusing an image can leave the previous DLC visible while the next one loads.
+    const cover = new Image();
+    cover.id = 'dlc-menu-cover';
+    cover.alt = '';
+    cover.src = artPath(scenes[firstScene].art);
+    dlcMenuCover.replaceChildren(cover);
     playDlcButton.onclick = () => playDlc(dlc, firstScene);
   }
   for (const [name, { tab, panel }] of Object.entries(dlcSections)) {
